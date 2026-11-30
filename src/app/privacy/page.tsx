@@ -1,0 +1,83 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import styles from "./page.module.css";
+
+// 개인정보처리방침 (#119). 크롬 웹 스토어 등록에 이 주소가 필요하다(확장 레포 #90). 로그인 없이 열린다.
+// 보관 기간 · 연락처는 서현이 채운다 — 채우기 전엔 "작성 중" 으로 보인다.
+export const metadata: Metadata = {
+  title: "개인정보처리방침 — JustInNeed",
+};
+
+export default function PrivacyPage() {
+  return (
+    <main className={styles.page}>
+      <article className={styles.doc}>
+        <h1>개인정보처리방침</h1>
+        <p className={styles.lead}>
+          JustInNeed(웹사이트와 크롬 확장 프로그램)가 어떤 정보를 모으고, 어디에 쓰고, 누구에게 보내는지 적었어요.
+        </p>
+
+        <h2>1. 모으는 정보</h2>
+        <h3>회원 정보</h3>
+        <ul>
+          <li>카카오 · 네이버 로그인으로 받는 회원 식별 번호와 이메일</li>
+          <li>가입할 때 정한 닉네임</li>
+        </ul>
+        <h3>읽기 기록 (크롬 확장 프로그램)</h3>
+        <p>
+          확장 프로그램 팝업에서 <strong>[기록 시작]</strong>을 누른 뒤부터 <strong>[기록 정지]</strong>를 누르거나 한동안
+          움직임이 없어 저절로 멈출 때까지만 모아요.
+        </p>
+        <ul>
+          <li>읽은 웹페이지의 주소 · 제목 · 직전 페이지 주소</li>
+          <li>화면에 보인 본문 글(문단 단위)과, 그중 어느 부분이 화면에 보였는지</li>
+          <li>스크롤 위치, 마우스 커서 위치와 움직인 양</li>
+          <li>글을 선택하거나 복사했을 때 그 범위와 글</li>
+          <li>탭 전환 · 창 전환 시각</li>
+          <li>입력 칸에 글자를 쳤는지 여부(횟수만 — 친 내용은 모으지 않아요)</li>
+          <li>브라우저 종류, 화면 크기와 확대 배율</li>
+        </ul>
+
+        <h2>2. 모으지 않는 것</h2>
+        <ul>
+          <li>입력 칸에 쓴 내용, 비밀번호</li>
+          <li>로그인 · 회원가입 화면, 검색 결과 화면, 포털 첫 화면</li>
+          <li>설정의 &ldquo;수집 제외 URL&rdquo;에 있는 사이트(인스타그램 · Gmail 등이 기본으로 들어가 있고, 직접 더하거나 뺄 수 있어요)</li>
+          <li>[기록 시작]을 누르기 전, [기록 정지]를 누른 뒤의 활동</li>
+        </ul>
+
+        <h2>3. 쓰는 곳</h2>
+        <ul>
+          <li>내가 오래 · 집중해서 읽은 부분을 골라, 읽은 글을 요약 · 마인드맵으로 정리해 보여 드려요.</li>
+          <li>광고, 판매, 신용 평가 등 이 서비스와 상관없는 일에는 쓰지 않아요.</li>
+        </ul>
+
+        <h2>4. 보내는 곳</h2>
+        <ul>
+          <li>읽기 기록은 30초마다 JustInNeed 서버(api.justinneed.xyz)로 암호화(HTTPS)해서 보내요.</li>
+          <li>
+            요약 · 마인드맵을 만들 때, 골라낸 본문 글을 OpenAI(GPT) 에 보내요. 이 밖의 다른 회사나 사람에게는 정보를
+            팔거나 넘기지 않아요.
+          </li>
+        </ul>
+
+        <h2>5. 보관 기간</h2>
+        <p className={styles.todo}>작성 중이에요.</p>
+
+        <h2>6. 지우는 법</h2>
+        <ul>
+          <li>웹사이트의 &ldquo;세션 목록&rdquo;에서 기록을 하나씩 지울 수 있어요.</li>
+          <li>설정 &gt; 계정에서 탈퇴할 수 있어요.</li>
+          <li>확장 프로그램 팝업의 [보내지 않은 청크 지우기]로 아직 서버로 가지 않은 기록을 지울 수 있어요.</li>
+        </ul>
+
+        <h2>7. 문의</h2>
+        <p className={styles.todo}>작성 중이에요.</p>
+
+        <p className={styles.foot}>
+          <Link href="/">처음으로</Link>
+        </p>
+      </article>
+    </main>
+  );
+}
