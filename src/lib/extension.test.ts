@@ -34,7 +34,7 @@ afterEach(() => removeFakeExtension());
 
 describe("크롬 확장 연결 도구", () => {
   it("확장 ID 기본값은 확장 manifest key 로 고정한 값이다", () => {
-    expect(EXTENSION_ID).toBe("pgmclbgdbaiigahdhpnieemifhgoikpa");
+    expect(EXTENSION_ID).toBe("degccnebdphijlnfckdgbiomebonggfg");
   });
 
   describe("상태 묻기", () => {

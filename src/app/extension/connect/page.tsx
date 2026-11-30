@@ -9,6 +9,7 @@ import { Button } from "@/components/ui";
 import { SessionExpiredError } from "@/lib/api";
 import { getAccessToken } from "@/lib/auth/tokens";
 import {
+  EXTENSION_STORE_URL,
   ExtensionMissingError,
   connectExtension,
   consumeConnectAfterLogin,
@@ -81,6 +82,9 @@ export default function ExtensionConnectPage() {
         <>
           <p className={styles.title}>확장 프로그램이 설치돼 있지 않아요</p>
           <p className={styles.text}>크롬에 JustInNeed 확장 프로그램을 설치하거나 켠 뒤 다시 시도해 주세요.</p>
+          <a className={styles.text} href={EXTENSION_STORE_URL} target="_blank" rel="noopener noreferrer">
+            크롬 웹 스토어에서 설치하기
+          </a>
           <Button variant="primary" onClick={() => void run()}>
             다시 시도
           </Button>

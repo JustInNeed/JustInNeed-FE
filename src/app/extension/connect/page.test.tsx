@@ -62,6 +62,10 @@ describe("확장 연결 페이지", () => {
     issueOk();
     render(<ExtensionConnectPage />);
     expect(await screen.findByText("확장 프로그램이 설치돼 있지 않아요")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "크롬 웹 스토어에서 설치하기" })).toHaveAttribute(
+      "href",
+      "https://chromewebstore.google.com/detail/degccnebdphijlnfckdgbiomebonggfg",
+    );
 
     installFakeExtension(loggedOutExtension());
     await userEvent.click(screen.getByRole("button", { name: "다시 시도" }));

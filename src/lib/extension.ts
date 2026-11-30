@@ -6,8 +6,11 @@
 // - 확장이 없거나(설치 안 함 · 꺼짐 · 크롬이 아님) 응답이 없으면 "없음"으로 본다. 웹은 확장 없이도 그대로 동작해야 한다
 import { issueExtensionCode } from "@/lib/api";
 
-/** 확장 manifest 의 key 로 고정한 ID. 웹스토어에 올려 ID 가 바뀌면 환경 변수로 바꾼다 */
-export const EXTENSION_ID = process.env.NEXT_PUBLIC_EXTENSION_ID ?? "pgmclbgdbaiigahdhpnieemifhgoikpa";
+/** 크롬 웹 스토어가 준 확장 ID (#120 — 그 전 zip 버전은 pgmclbgdbaiigahdhpnieemifhgoikpa). 확장 로컬 빌드도 manifest key 로 같은 ID */
+export const EXTENSION_ID = process.env.NEXT_PUBLIC_EXTENSION_ID ?? "degccnebdphijlnfckdgbiomebonggfg";
+
+/** 스토어 설치 페이지 */
+export const EXTENSION_STORE_URL = `https://chromewebstore.google.com/detail/${EXTENSION_ID}`;
 
 // 확장 답을 기다리는 한도. 확장이 멈추면 웹 로그아웃 · 화면이 같이 멈추지 않게, 넘기면 "답 없음"으로 본다.
 // 상태 묻기 · 로그아웃은 확장이 저장된 값만 보고 바로 답한다(서버를 안 기다림) — 쉬던 확장이 깨어나는 시간만 넉넉히.
