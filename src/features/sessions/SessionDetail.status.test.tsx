@@ -5,6 +5,7 @@ import {
   ANALYZING_DETAIL,
   COLLECTING_DETAIL,
   FAILED_DETAIL,
+  MERGE_PENDING_DETAIL,
   READY_DETAIL,
 } from "@/test/fixtures/sessions";
 import { API, SERVER_ERROR, fail, ok, server } from "@/test/msw/server";
@@ -16,6 +17,11 @@ const STATUSES = [
   { label: "분석 대기", detail: READY_DETAIL, copy: "분석을 기다리고 있어요. 잠시 후 다시 확인해주세요." },
   { label: "분석 중", detail: ANALYZING_DETAIL, copy: "아직 분석 중이에요. 잠시 후 다시 확인해주세요." },
   { label: "분석 실패", detail: FAILED_DETAIL, copy: "분석에 실패했어요." },
+  {
+    label: "처리 대기",
+    detail: MERGE_PENDING_DETAIL,
+    copy: "기록이 많아 지금은 분석하지 못하고 처리를 기다리고 있어요. 기록은 그대로 보관돼요.",
+  },
 ];
 
 describe("세션 상세 — 분석 완료 전 · 실패 상태 화면", () => {

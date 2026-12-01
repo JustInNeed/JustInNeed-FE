@@ -132,8 +132,8 @@ export type LoginTokenResponse = Schemas["LoginTokenResponse"];
 /** 크롬 확장에 넘길 일회용 연결 코드 (POST /auth/extension-code). 확장이 POST /auth/token 으로 자기 전용 토큰과 바꾼다 */
 export type ExtensionCodeResponse = Schemas["ExtensionCodeResponse"];
 
-/** 수집 중 → 분석 대기 → 분석 중 → 분석 완료 / 분석 실패 */
-export type SessionStatus = "COLLECTING" | "READY" | "ANALYZING" | "COMPLETED" | "FAILED";
+/** 수집 중 → 분석 대기 → 분석 중 → 분석 완료 / 분석 실패. 기록이 너무 커서 지금은 합치지 못하면 수집 중 → 처리 대기(청크 보관) */
+export type SessionStatus = "COLLECTING" | "READY" | "ANALYZING" | "COMPLETED" | "FAILED" | "MERGE_PENDING";
 
 /** 목록용 — 본문 없음, 가벼움. */
 export type SessionListItem = Schemas["SessionListResponse"];

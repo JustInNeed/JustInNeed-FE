@@ -2098,7 +2098,7 @@ export interface components {
             /** Format: date-time */
             startedAt: string;
             /** @enum {string} */
-            status: "COLLECTING" | "READY" | "ANALYZING" | "COMPLETED" | "FAILED";
+            status: "COLLECTING" | "READY" | "ANALYZING" | "COMPLETED" | "FAILED" | "MERGE_PENDING";
             tags: string[];
             title: string;
         };
@@ -2301,7 +2301,7 @@ export interface components {
             /** Format: date-time */
             startedAt: string;
             /** @enum {string} */
-            status: "COLLECTING" | "READY" | "ANALYZING" | "COMPLETED" | "FAILED";
+            status: "COLLECTING" | "READY" | "ANALYZING" | "COMPLETED" | "FAILED" | "MERGE_PENDING";
             summary: components["schemas"]["SummaryResponse"] | null;
             tags: string[];
             title: string;
@@ -2318,7 +2318,7 @@ export interface components {
             /** Format: date-time */
             startedAt: string;
             /** @enum {string} */
-            status: "COLLECTING" | "READY" | "ANALYZING" | "COMPLETED" | "FAILED";
+            status: "COLLECTING" | "READY" | "ANALYZING" | "COMPLETED" | "FAILED" | "MERGE_PENDING";
             tags: string[];
             title: string;
         };
@@ -2389,7 +2389,7 @@ export interface components {
             /** Format: date-time */
             startedAt: string;
             /** @enum {string} */
-            status: "COLLECTING" | "READY" | "ANALYZING" | "COMPLETED" | "FAILED";
+            status: "COLLECTING" | "READY" | "ANALYZING" | "COMPLETED" | "FAILED" | "MERGE_PENDING";
             tags: string[];
             title?: string;
             urls: string[];
