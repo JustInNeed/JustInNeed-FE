@@ -298,6 +298,8 @@ export const COLLECTING_DETAIL = beforeAnalysis(STATUS_SESSIONS[0]);
 export const READY_DETAIL = beforeAnalysis(STATUS_SESSIONS[1]);
 export const ANALYZING_DETAIL = beforeAnalysis(ANALYZING_SESSION);
 export const FAILED_DETAIL = beforeAnalysis(STATUS_SESSIONS[3]);
+/** 기록이 너무 커서 합치지 못하고 처리 대기로 보류한 세션 */
+export const MERGE_PENDING_DETAIL = beforeAnalysis({ ...STATUS_SESSIONS[0], id: 9105, title: "아주 긴 탐색", status: "MERGE_PENDING" });
 
 // ---------- 세션 마인드맵 (GET /sessions/{id}/mindmap) ----------
 
