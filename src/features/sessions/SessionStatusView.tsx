@@ -14,6 +14,7 @@ const STATUS_COPY: Record<PendingStatus, string> = {
   READY: "분석을 기다리고 있어요. 잠시 후 다시 확인해주세요.",
   ANALYZING: "아직 분석 중이에요. 잠시 후 다시 확인해주세요.",
   FAILED: "분석에 실패했어요.",
+  MERGE_PENDING: "기록이 많아 지금은 분석하지 못하고 처리를 기다리고 있어요. 기록은 그대로 보관돼요.",
 };
 
 export interface SessionStatusViewProps {

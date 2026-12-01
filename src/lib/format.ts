@@ -52,6 +52,7 @@ export const STATUS_LABEL: Record<SessionStatus, string> = {
   ANALYZING: "분석 중",
   COMPLETED: "분석 완료",
   FAILED: "분석 실패",
+  MERGE_PENDING: "처리 대기",
 };
 
 /** 해시태그 표시용 — '# 여행' 처럼 '#' 뒤에 공백 하나 (사용자 결정 2026-11-18). 이미 '#' 가 붙어 있어도 같은 모양으로 맞춘다 */
