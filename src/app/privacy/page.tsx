@@ -7,7 +7,7 @@ import styles from "./page.module.css";
 // 개인정보처리방침 (#119). 크롬 웹 스토어 등록에 이 주소가 필요하다(확장 레포 #90). 로그인 없이 열린다.
 // 보관 기간은 실제 코드 기준(12-01): BE SessionRawPayload.RETENTION_DAYS 21 · application.yml completed-chunk-retention 3d ·
 //   확장 bg-sink KEEP_MS 3일 · 세션 삭제 = 표시만(BrowsingSession.delete) + 청크 삭제 · 탈퇴 = Member.anonymize. 바뀌면 여기도.
-// 연락처는 서현이 채운다 — 채우기 전엔 "작성 중" 으로 보인다.
+// 문의 = 서현 연락처(12-01 서현). 원본 따로 보관 문구는 BE RawPayloadCleanupScheduler 주석(삭제 전 백업) 기준 — 실제로 하는지 팀 확인 중.
 
 // 절 제목 — 사이드바 로고와 같은 새싹 아이콘을 작게 붙인다
 function Section({ children }: { children: ReactNode }) {
@@ -72,8 +72,8 @@ export default function PrivacyPage() {
           <li>비밀번호, 입력 칸(검색창 등)에 쓴 내용</li>
           <li>로그인 · 회원가입 화면(주소로 알아볼 수 있는 곳), 구글 · 네이버 · 다음의 검색 결과와 첫 화면</li>
           <li>
-            설정의 &ldquo;수집 제외 URL&rdquo;에 있는 사이트(인스타그램 · Gmail · 유튜브 쇼츠 · 트위터 · 틱톡이 기본으로 들어가
-            있고, 직접 더하거나 뺄 수 있어요)
+            설정의 &ldquo;수집 제외 URL&rdquo;에 있는 사이트(인스타그램 · Gmail 처럼 기록할 필요가 없는 사이트 여러 곳이 기본으로
+            들어가 있고, 직접 더하거나 뺄 수 있어요)
           </li>
           <li>[기록 시작]을 누르기 전, [기록 정지]를 누른 뒤의 활동</li>
         </ul>
@@ -115,8 +115,8 @@ export default function PrivacyPage() {
             조각을 합친 읽기 기록 원본은 분석이 끝나거나 실패한 날부터 21일 뒤에 지워요. 분석을 기다리는 동안에는 보관해요.
           </li>
           <li>
-            졸업 프로젝트 평가를 위해, 원본을 지우기 전에 따로 보관(백업)해 둘 수 있어요. 이 보관본은 평가에만 쓰고 이 서비스에
-            쓰지 않아요.
+            분석이 제대로 되는지 확인하고 고치기 위해, 원본을 지우기 전에 일부를 따로 보관해 둘 수 있어요. 이 보관본은 공개하지
+            않고 분석을 확인 · 개선하는 데만 써요.
           </li>
           <li>회원 정보는 탈퇴할 때까지 보관해요.</li>
           <li>
@@ -142,7 +142,11 @@ export default function PrivacyPage() {
         </ul>
 
         <Section>7. 문의</Section>
-        <p className={styles.todo}>작성 중이에요.</p>
+        <p>
+          개인정보 처리에 대한 문의 · 열람 · 삭제 요청은 아래로 연락해 주세요.
+          <br />
+          담당: 김서현 · <a href="mailto:beolene@gmail.com">beolene@gmail.com</a>
+        </p>
 
         <p className={styles.foot}>
           <Link href="/">처음으로</Link>
