@@ -49,7 +49,10 @@ export function RecordNoticeModal({ busy = false, error = null, onClose, onConfi
           <h3 className={styles.h3}>알아 둘 것</h3>
           <ul className={styles.list}>
             <li>종료하기 전까지 다른 탭 · 다른 사이트로 옮겨도 수집이 이어져요.</li>
-            <li>입력 칸에 쓴 내용 · 비밀번호, 수집 제외로 정한 사이트는 모으지 않아요.</li>
+            <li>
+              비밀번호 · 입력 칸(검색창 등)에 쓴 내용, 수집 제외로 정한 사이트는 모으지 않아요. 다만 글 본문 안의 편집
+              칸(댓글 편집기 · 노션 문서 등)에 쓴 글은 본문처럼 기록될 수 있어요.
+            </li>
             <li>멈추려면 [수집 종료]. 서버로 간 기록은 세션 목록에서 지울 수 있어요.</li>
           </ul>
         </section>
