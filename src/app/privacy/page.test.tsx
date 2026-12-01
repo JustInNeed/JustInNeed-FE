@@ -10,5 +10,7 @@ describe("개인정보처리방침 페이지", () => {
     expect(screen.getByRole("heading", { name: "1. 모으는 정보" })).toBeInTheDocument();
     expect(screen.getByText(/api\.justinneed\.xyz/)).toBeInTheDocument();
     expect(screen.getByText(/OpenAI/)).toBeInTheDocument();
+    // 확장 #95 안내 문구와 같은 뜻 — 본문 안 편집 칸에 쓴 글은 기록될 수 있음
+    expect(screen.getByText(/편집 칸\(댓글 편집기 · 노션 문서 등\)/)).toBeInTheDocument();
   });
 });
