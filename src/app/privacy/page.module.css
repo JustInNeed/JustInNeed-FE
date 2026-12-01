@@ -16,6 +16,36 @@
   font-size: 26px;
   margin: 0 0 8px;
 }
+/* 맨 위 로고 줄 — 사이드바 로고와 같은 새싹 배지 */
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 24px;
+  color: var(--ink-900);
+  text-decoration: none;
+  font-weight: 700;
+}
+.logo {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: linear-gradient(135deg, var(--green-400), var(--green-600));
+  color: var(--surface);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.brandName {
+  font-size: 15px;
+}
+/* 절 제목 앞 작은 새싹 */
+.mark {
+  display: inline-flex;
+  vertical-align: -2px;
+  margin-right: 6px;
+  color: var(--green-600);
+}
 .doc h2 {
   font-size: 18px;
   margin: 32px 0 8px;
