@@ -5,13 +5,23 @@
 import Link from "next/link";
 import { Icon } from "@/components/ui";
 import { formatElapsed, usePersonal } from "@/lib/app/PersonalContext";
+import { RecordNoticeModal } from "./RecordNoticeModal";
 import styles from "./Sidebar.module.css";
 
 const DOT_ON = "var(--green-500)";
 const DOT_OFF = "var(--ink-300)";
 
 export function ExtensionCard() {
-  const { extension, recordingSeconds, recordingBusy, recordingError, toggleRecording } = usePersonal();
+  const {
+    extension,
+    recordingSeconds,
+    recordingBusy,
+    recordingError,
+    toggleRecording,
+    noticeOpen,
+    closeNotice,
+    confirmNoticeAndStart,
+  } = usePersonal();
 
   let dot = DOT_OFF;
   let title: string;
@@ -71,12 +81,20 @@ export function ExtensionCard() {
       </div>
       <div className={styles.recTitle}>{title}</div>
       <div className={styles.recSub}>{sub}</div>
-      {recordingError && (
+      {recordingError && !noticeOpen && (
         <div className={styles.recError} role="alert">
           {recordingError}
         </div>
       )}
       {action}
+      {noticeOpen && (
+        <RecordNoticeModal
+          busy={recordingBusy}
+          error={recordingError}
+          onClose={closeNotice}
+          onConfirm={() => void confirmNoticeAndStart()}
+        />
+      )}
     </div>
   );
 }

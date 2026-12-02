@@ -1,0 +1,78 @@
+.page {
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  padding: 40px 16px;
+  background: var(--bg);
+}
+.doc {
+  width: 100%;
+  max-width: 720px;
+  color: var(--ink-900);
+  line-height: 1.7;
+  font-size: 15px;
+}
+.doc h1 {
+  font-size: 26px;
+  margin: 0 0 8px;
+}
+/* 맨 위 로고 줄 — 사이드바 로고와 같은 새싹 배지 */
+.doc .brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 24px;
+  color: var(--ink-900);
+  text-decoration: none;
+  font-weight: 700;
+}
+.logo {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: linear-gradient(135deg, var(--green-400), var(--green-600));
+  color: var(--surface);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.brandName {
+  font-size: 15px;
+}
+/* 절 제목 앞 작은 새싹 */
+.mark {
+  display: inline-flex;
+  vertical-align: -2px;
+  margin-right: 6px;
+  color: var(--green-600);
+}
+.doc h2 {
+  font-size: 18px;
+  margin: 32px 0 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.doc h3 {
+  font-size: 15px;
+  margin: 16px 0 4px;
+  color: var(--ink-700);
+}
+.doc ul {
+  margin: 4px 0;
+  padding-left: 20px;
+}
+.lead {
+  color: var(--ink-500);
+  margin: 0 0 16px;
+}
+.effective {
+  margin-top: 32px;
+  color: var(--ink-500);
+  font-size: 13px;
+}
+.foot {
+  margin-top: 40px;
+}
+.doc a {
+  color: var(--green-700);
+}

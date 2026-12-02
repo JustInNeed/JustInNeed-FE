@@ -8,7 +8,9 @@ import {
   EXTENSION_ID,
   RECORD_TIMEOUT_MS,
   ExtensionMissingError,
+  NoticeRequiredError,
   REPLY_TIMEOUT_MS,
+  confirmNotice,
   connectExtension,
   consumeConnectAfterLogin,
   getExtensionStatus,
@@ -40,7 +42,14 @@ describe("크롬 확장 연결 도구", () => {
   describe("상태 묻기", () => {
     it("확장이 답하면 로그인 여부 · 회원 id · 버전을 돌려주고, 고정 ID 로 JIN_STATUS 를 보낸다", async () => {
       const sent = installFakeExtension(() => ({ loggedIn: true, memberId: 12, version: "0.1.0" }));
-      expect(await getExtensionStatus()).toEqual({ loggedIn: true, memberId: 12, version: "0.1.0", recording: null, startedAt: null });
+      expect(await getExtensionStatus()).toEqual({
+        loggedIn: true,
+        memberId: 12,
+        version: "0.1.0",
+        recording: null,
+        startedAt: null,
+        notice: null,
+      });
       expect(sent).toEqual([{ extensionId: EXTENSION_ID, message: { type: "JIN_STATUS" } }]);
     });
 
@@ -52,7 +61,13 @@ describe("크롬 확장 연결 도구", () => {
         version: "0.3.2",
         recording: true,
         startedAt: 1_700_000_000_000,
+        notice: null,
       });
+    });
+
+    it("[#123 S4] 수집 안내를 알려 주는 확장이면 확인 여부(notice)도 돌려준다", async () => {
+      installFakeExtension(() => ({ loggedIn: true, memberId: 12, version: "1.0.0", recording: false, notice: false }));
+      expect(await getExtensionStatus()).toMatchObject({ notice: false });
     });
 
     it("기록 중이 아니면 시작 시각은 null", async () => {
@@ -154,6 +169,25 @@ describe("크롬 확장 연결 도구", () => {
     it("확장이 로그인 안 됨(no-login)으로 거절하면 알아볼 수 있는 문구로 바꿔 던진다", async () => {
       installFakeExtension(() => ({ ok: false, why: "no-login" }));
       await expect(startRecording()).rejects.toThrow("확장 프로그램에 로그인이 필요해요.");
+    });
+
+    it("[#123 S1] 수집 안내 확인 전(no-notice)이면 NoticeRequiredError 를 던진다", async () => {
+      installFakeExtension(() => ({ ok: false, why: "no-notice" }));
+      await expect(startRecording()).rejects.toBeInstanceOf(NoticeRequiredError);
+    });
+
+    it("[#123] 수집 제외 목록을 못 받아 거절(no-excl)하면 알아볼 수 있는 문구로 바꿔 던진다", async () => {
+      installFakeExtension(() => ({ ok: false, why: "no-excl" }));
+      await expect(startRecording()).rejects.toThrow("수집 제외 사이트 목록을 서버에서 받지 못해");
+    });
+
+    it("[#123 S2] confirmNotice 는 JIN_NOTICE_OK 를 보내고, 거절이면 이유로 던진다", async () => {
+      const sent = installFakeExtension(() => ({ ok: true, at: "2026-12-01T00:00:00Z" }));
+      await confirmNotice();
+      expect(sent.map((x) => x.message)).toEqual([{ type: "JIN_NOTICE_OK" }]);
+      removeFakeExtension();
+      installFakeExtension(() => ({ ok: false, why: "저장 실패" }));
+      await expect(confirmNotice()).rejects.toThrow("저장 실패");
     });
 
     it("모르는 거절 이유는 확장이 준 글자 그대로 던진다 (옛 확장: 모르는 메시지)", async () => {

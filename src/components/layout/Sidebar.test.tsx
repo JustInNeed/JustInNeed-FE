@@ -190,6 +190,78 @@ describe("사이드바", () => {
       expect(within(card()).getByText("수집 중")).toBeInTheDocument();
     });
 
+    // 수집 안내(#123)를 아는 확장. notice = 확인했나. JIN_NOTICE_OK 를 받으면 확인, 확인 전 JIN_START 는 no-notice 로 거절
+    function noticeRecorder(state: { recording: boolean; startedAt: number | null; notice: boolean }) {
+      return installFakeExtension((m) => {
+        if (m.type === "JIN_STATUS") return { loggedIn: true, memberId: MEMBER.id, version: "1.0.0", ...state };
+        if (m.type === "JIN_NOTICE_OK") {
+          state.notice = true;
+          return { ok: true, at: "2026-12-01T00:00:00Z" };
+        }
+        if (m.type === "JIN_START") {
+          if (!state.notice) return { ok: false, why: "no-notice" };
+          Object.assign(state, { recording: true, startedAt: Date.now() });
+          return { ok: true, ...state };
+        }
+        return { ok: false, why: `모르는 메시지: ${m.type}` };
+      });
+    }
+    const types = (sent: { message: { type: string } }[]) => sent.map((x) => x.message.type).filter((t) => t !== "JIN_STATUS");
+
+    it("[#123 S1·R1] 안내 확인 전이면 [수집 시작]이 안내 창을 열고 JIN_START 를 보내지 않는다", async () => {
+      const sent = noticeRecorder({ recording: false, startedAt: null, notice: false });
+      const { user } = renderPersonal(<Sidebar />);
+      await user.click(await within(card()).findByRole("button", { name: "수집 시작" }));
+      const dialog = await screen.findByRole("dialog", { name: "수집하기 전에 확인해 주세요" });
+      expect(within(dialog).getByText(/OpenAI\(GPT\)/)).toBeInTheDocument();
+      expect(within(dialog).getByRole("link", { name: "개인정보처리방침 전체 보기" })).toHaveAttribute("href", "/privacy");
+      expect(types(sent)).toEqual([]);
+      expect(within(card()).getByText("대기 중")).toBeInTheDocument();
+    });
+
+    it("[#123 S2] 안내 창 [확인하고 시작] = JIN_NOTICE_OK → JIN_START, 창이 닫히고 수집 중", async () => {
+      const sent = noticeRecorder({ recording: false, startedAt: null, notice: false });
+      const { user } = renderPersonal(<Sidebar />);
+      await user.click(await within(card()).findByRole("button", { name: "수집 시작" }));
+      await user.click(await screen.findByRole("button", { name: "확인하고 시작" }));
+      expect(await within(card()).findByText("수집 중")).toBeInTheDocument();
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(types(sent)).toEqual(["JIN_NOTICE_OK", "JIN_START"]);
+    });
+
+    it("[#123 S3] 안내 창 [닫기]는 시작하지 않는다", async () => {
+      const sent = noticeRecorder({ recording: false, startedAt: null, notice: false });
+      const { user } = renderPersonal(<Sidebar />);
+      await user.click(await within(card()).findByRole("button", { name: "수집 시작" }));
+      await user.click(await screen.findByRole("button", { name: "닫기" }));
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(types(sent)).toEqual([]);
+      expect(within(card()).getByText("대기 중")).toBeInTheDocument();
+    });
+
+    it("[#123 S4] 이미 확인했으면 창 없이 바로 시작한다", async () => {
+      const sent = noticeRecorder({ recording: false, startedAt: null, notice: true });
+      const { user } = renderPersonal(<Sidebar />);
+      await user.click(await within(card()).findByRole("button", { name: "수집 시작" }));
+      expect(await within(card()).findByText("수집 중")).toBeInTheDocument();
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(types(sent)).toEqual(["JIN_START"]);
+    });
+
+    it("[#123] 상태로는 몰랐는데 시작이 no-notice 로 거절되면 안내 창을 연다 (다른 브라우저에서 확인 기록이 지워진 경우 등)", async () => {
+      const state = { recording: false, startedAt: null as number | null, notice: false };
+      installFakeExtension((m) => {
+        if (m.type === "JIN_STATUS") return { loggedIn: true, memberId: MEMBER.id, version: "1.0.0", recording: false, startedAt: null };
+        if (m.type === "JIN_START") return state.notice ? { ok: true, recording: true, startedAt: Date.now() } : { ok: false, why: "no-notice" };
+        if (m.type === "JIN_NOTICE_OK") return ((state.notice = true), { ok: true });
+        return { ok: false, why: "?" };
+      });
+      const { user } = renderPersonal(<Sidebar />);
+      await user.click(await within(card()).findByRole("button", { name: "수집 시작" }));
+      expect(await screen.findByRole("dialog", { name: "수집하기 전에 확인해 주세요" })).toBeInTheDocument();
+      expect(within(card()).queryByRole("alert")).toBeNull();
+    });
+
     it("시작을 확장이 거절하면 이유를 카드에 보여 주고 상태는 그대로다", async () => {
       installFakeExtension((m) =>
         m.type === "JIN_STATUS"

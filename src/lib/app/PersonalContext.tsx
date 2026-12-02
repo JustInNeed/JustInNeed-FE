@@ -7,7 +7,13 @@
 //                     탭으로 돌아올 때마다 확장에 묻는다 — 확장 팝업에서 켜고 끄거나 무동작으로 저절로 멈춘 것도 따라간다
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { MemberResponse } from "@/lib/api";
-import { getExtensionStatus, startRecording, stopRecording } from "@/lib/extension";
+import {
+  confirmNotice,
+  getExtensionStatus,
+  NoticeRequiredError,
+  startRecording,
+  stopRecording,
+} from "@/lib/extension";
 
 /** 확장 상태를 다시 묻는 간격 */
 export const STATUS_POLL_MS = 3_000;
@@ -19,8 +25,8 @@ export type ExtensionView =
   | { kind: "missing" }
   /** 확장이 로그아웃이거나 다른 회원으로 로그인됨 → 연결 페이지에서 다시 연결 */
   | { kind: "needsLogin" }
-  /** 이 회원으로 연결됨. recording null = 수집 상태를 알려 주지 않는 옛 확장 */
-  | { kind: "connected"; recording: boolean | null; startedAt: number | null };
+  /** 이 회원으로 연결됨. recording null = 수집 상태를 알려 주지 않는 옛 확장. notice null = 수집 안내를 모르는 옛 확장 */
+  | { kind: "connected"; recording: boolean | null; startedAt: number | null; notice: boolean | null };
 
 export interface PersonalContextValue {
   member: MemberResponse;
@@ -33,8 +39,14 @@ export interface PersonalContextValue {
   recordingBusy: boolean;
   /** 마지막 시작 · 종료 실패 문구 (성공하거나 상태가 바뀌면 지움) */
   recordingError: string | null;
-  /** 기록 중이면 종료, 아니면 시작 */
+  /** 기록 중이면 종료, 아니면 시작. 수집 안내를 확인하기 전이면 시작 대신 안내 창을 연다 (#123) */
   toggleRecording: () => Promise<void>;
+  /** 수집 안내 창이 열려 있는지 (#123) */
+  noticeOpen: boolean;
+  /** 안내 창 닫기 — 시작하지 않는다 */
+  closeNotice: () => void;
+  /** 안내 창 [확인하고 시작] — 확장에 확인 저장 → 시작 */
+  confirmNoticeAndStart: () => Promise<void>;
 }
 
 const Ctx = createContext<PersonalContextValue | null>(null);
@@ -53,6 +65,7 @@ export function PersonalProvider({
   const [extension, setExtension] = useState<ExtensionView>({ kind: "checking" });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [noticeOpen, setNoticeOpen] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   // 마지막으로 보낸 요청 번호. 늦게 도착한 옛 답(예: 시작 버튼 전에 보낸 상태 묻기)이 새 상태를 덮지 않게 한다
   const gen = useRef(0);
@@ -64,7 +77,7 @@ export function PersonalProvider({
     if (my !== gen.current) return;
     if (!s) setExtension({ kind: "missing" });
     else if (!s.loggedIn || s.memberId !== memberId) setExtension({ kind: "needsLogin" });
-    else setExtension({ kind: "connected", recording: s.recording, startedAt: s.startedAt });
+    else setExtension({ kind: "connected", recording: s.recording, startedAt: s.startedAt, notice: s.notice });
   }, [memberId]);
 
   useEffect(() => {
@@ -102,21 +115,51 @@ export function PersonalProvider({
 
   const recordingSeconds = recording && startedAt ? Math.max(0, Math.floor((now - startedAt) / 1000)) : 0;
 
+  // 시작 · 종료 공통 (before = 시작 전에 할 일, 예: 안내 확인 저장). 안내 확인 전이라 거절되면 안내 창을 연다 (#123)
+  const run = useCallback(
+    async (stop: boolean, before?: () => Promise<void>) => {
+      if (extension.kind !== "connected" || busy) return;
+      const my = ++gen.current;
+      setBusy(true);
+      setError(null);
+      try {
+        if (before) await before();
+        const r = stop ? await stopRecording() : await startRecording();
+        if (my === gen.current) {
+          setNoticeOpen(false);
+          setExtension({
+            kind: "connected",
+            recording: r.recording,
+            startedAt: r.startedAt,
+            notice: before ? true : extension.notice,
+          });
+        }
+      } catch (e) {
+        if (my === gen.current) {
+          if (e instanceof NoticeRequiredError) setNoticeOpen(true);
+          else setError(e instanceof Error ? e.message : String(e));
+        }
+        void refresh(); // 실패해도 실제 상태는 다시 맞춘다 (예: 확장에서 로그아웃돼 거절)
+      } finally {
+        setBusy(false);
+      }
+    },
+    [extension, busy, refresh],
+  );
+
   const toggleRecording = useCallback(async () => {
     if (extension.kind !== "connected" || extension.recording === null || busy) return;
-    const my = ++gen.current;
-    setBusy(true);
-    setError(null);
-    try {
-      const r = extension.recording ? await stopRecording() : await startRecording();
-      if (my === gen.current) setExtension({ kind: "connected", recording: r.recording, startedAt: r.startedAt });
-    } catch (e) {
-      if (my === gen.current) setError(e instanceof Error ? e.message : String(e));
-      void refresh(); // 실패해도 실제 상태는 다시 맞춘다 (예: 확장에서 로그아웃돼 거절)
-    } finally {
-      setBusy(false);
+    // 확인 전인 걸 알면 시작 명령을 보내기 전에 안내 창부터 (notice null = 모르는 옛 확장 → 전처럼 바로 시작)
+    if (!extension.recording && extension.notice === false) {
+      setError(null);
+      setNoticeOpen(true);
+      return;
     }
-  }, [extension, busy, refresh]);
+    await run(extension.recording);
+  }, [extension, busy, run]);
+
+  const closeNotice = useCallback(() => setNoticeOpen(false), []);
+  const confirmNoticeAndStart = useCallback(() => run(false, confirmNotice), [run]);
 
   return (
     <Ctx.Provider
@@ -129,6 +172,9 @@ export function PersonalProvider({
         recordingBusy: busy,
         recordingError: error,
         toggleRecording,
+        noticeOpen,
+        closeNotice,
+        confirmNoticeAndStart,
       }}
     >
       {children}

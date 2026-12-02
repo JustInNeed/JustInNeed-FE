@@ -1279,9 +1279,8 @@ export interface components {
             } | null;
             /** Format: int64 */
             previousSessions: number;
-            session: {
-                [key: string]: unknown;
-            };
+            /** @description 합친 세션 원본 (stepC json) */
+            session: Record<string, never>;
             /** Format: int64 */
             sessionId: number;
             /** Format: int64 */

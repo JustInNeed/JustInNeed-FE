@@ -1,6 +1,7 @@
 // 크롬 확장(JustInNeed 실사용 버전)과 말하는 단일 지점.
-// - 메시지 규약은 확장 레포 service/bg-auth.js 와 같다: JIN_STATUS · JIN_CONNECT · JIN_LOGOUT · JIN_START · JIN_STOP
+// - 메시지 규약은 확장 레포 service/bg-auth.js 와 같다: JIN_STATUS · JIN_CONNECT · JIN_LOGOUT · JIN_START · JIN_STOP · JIN_NOTICE_OK
 //   (JIN_STATUS 의 recording · startedAt 과 JIN_START · JIN_STOP 은 확장 #81. 그 전 확장은 모른다 → recording null)
+//   (JIN_STATUS 의 notice 와 JIN_NOTICE_OK 는 확장 #95 — 첫 기록 전 수집 안내. 그 전 확장은 모른다 → notice null = 안내 없이 시작)
 // - 확장은 웹 토큰을 같이 쓰지 않는다 (refresh 토큰이 1회용이라 나눠 쓰면 서로를 로그아웃시킴).
 //   웹이 연결 코드(POST /auth/extension-code)를 받아 넘기면 확장이 자기 전용 토큰으로 바꾼다
 // - 확장이 없거나(설치 안 함 · 꺼짐 · 크롬이 아님) 응답이 없으면 "없음"으로 본다. 웹은 확장 없이도 그대로 동작해야 한다
@@ -29,6 +30,8 @@ export interface ExtensionStatus {
   recording: boolean | null;
   /** 기록을 시작한 시각(ms). 기록 중이 아니거나 모르면 null */
   startedAt: number | null;
+  /** 첫 기록 전 수집 안내를 확인했는지. 안내를 모르는 옛 확장이면 null (#123) */
+  notice: boolean | null;
 }
 
 /** 기록 시작 · 종료 뒤의 확장 기록 상태 */
@@ -40,7 +43,16 @@ export interface RecordingState {
 // 확장이 거절 이유로 주는 짧은 코드 → 사용자 문구. 모르는 건 확장이 준 글자 그대로 보여 준다
 const WHY_TEXT: Record<string, string> = {
   "no-login": "확장 프로그램에 로그인이 필요해요.",
+  "no-excl": "수집 제외 사이트 목록을 서버에서 받지 못해 시작하지 않았어요. 인터넷 연결을 확인하고 다시 눌러 주세요.",
 };
+
+/** 확장이 수집 안내를 확인하기 전이라 시작을 거절함(why 'no-notice', #123) — 안내 창을 띄울 때 */
+export class NoticeRequiredError extends Error {
+  constructor() {
+    super("수집을 시작하기 전에 안내를 확인해 주세요.");
+    this.name = "NoticeRequiredError";
+  }
+}
 
 /** 확장이 설치돼 있지 않음 (또는 꺼짐 · 크롬이 아님) */
 export class ExtensionMissingError extends Error {
@@ -58,6 +70,7 @@ interface Reply {
   version?: string;
   recording?: boolean;
   startedAt?: number | null;
+  notice?: boolean;
 }
 
 interface ChromeRuntime {
@@ -104,6 +117,7 @@ export async function getExtensionStatus(): Promise<ExtensionStatus | null> {
     version: r.version ?? "",
     recording,
     startedAt: recording && typeof r.startedAt === "number" ? r.startedAt : null,
+    notice: typeof r.notice === "boolean" ? r.notice : null,
   };
 }
 
@@ -112,6 +126,7 @@ async function recordCommand(type: "JIN_START" | "JIN_STOP"): Promise<RecordingS
   const r = await send({ type }, RECORD_TIMEOUT_MS);
   if (!r) throw new Error("확장 프로그램이 응답하지 않아요. 잠시 뒤 다시 시도해 주세요.");
   if (!r.ok || typeof r.recording !== "boolean") {
+    if (r.why === "no-notice") throw new NoticeRequiredError();
     const why = r.why ? (WHY_TEXT[r.why] ?? r.why) : null;
     throw new Error(why || (type === "JIN_START" ? "수집을 시작하지 못했어요." : "수집을 종료하지 못했어요."));
   }
@@ -121,6 +136,13 @@ async function recordCommand(type: "JIN_START" | "JIN_STOP"): Promise<RecordingS
 /** 확장 기록을 시작한다. 이미 기록 중이면 그 상태 그대로. 실패하면 Error(사용자에게 보여 줄 문구) */
 export function startRecording(): Promise<RecordingState> {
   return recordCommand("JIN_START");
+}
+
+/** 수집 안내를 확인했다고 확장에 저장한다 (#123, 안내 창 [확인하고 시작]). 실패하면 Error(사용자에게 보여 줄 문구) */
+export async function confirmNotice(): Promise<void> {
+  const r = await send({ type: "JIN_NOTICE_OK" });
+  if (!r) throw new Error("확장 프로그램이 응답하지 않아요. 잠시 뒤 다시 시도해 주세요.");
+  if (!r.ok) throw new Error(r.why || "안내 확인을 저장하지 못했어요.");
 }
 
 /** 확장 기록을 멈춘다. 이미 멈췄으면 그 상태 그대로. 실패하면 Error(사용자에게 보여 줄 문구) */
