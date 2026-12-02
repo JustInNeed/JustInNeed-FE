@@ -65,6 +65,11 @@
   color: var(--ink-500);
   margin: 0 0 16px;
 }
+.effective {
+  margin-top: 32px;
+  color: var(--ink-500);
+  font-size: 13px;
+}
 .foot {
   margin-top: 40px;
 }

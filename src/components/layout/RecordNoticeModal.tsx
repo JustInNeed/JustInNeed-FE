@@ -32,7 +32,7 @@ export function RecordNoticeModal({ busy = false, error = null, onClose, onConfi
           <h3 className={styles.h3}>[수집 시작]을 누르면 모으는 것</h3>
           <ul className={styles.list}>
             <li>읽은 페이지의 주소 · 제목 · 직전 페이지 주소, 검색해서 왔으면 그 검색어</li>
-            <li>화면에 보인 본문 글(문단 단위)과 어느 부분이 보였는지</li>
+            <li>읽은 페이지의 본문(문단 단위)과 그중 어느 부분이 화면에 보였는지 — 화면 밖 문단도 포함될 수 있어요</li>
             <li>스크롤 위치, 마우스 커서 위치와 움직임</li>
             <li>선택하거나 복사한 글</li>
             <li>탭 · 창을 오간 시각</li>
