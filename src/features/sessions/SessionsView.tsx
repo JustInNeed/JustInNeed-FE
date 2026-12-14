@@ -273,11 +273,23 @@ export function SessionsView() {
     if (!el || view !== "list" || listLoading || !hasNext) return;
     if (el.scrollTop + el.clientHeight >= el.scrollHeight * 0.8) loadMore();
   };
-  // 불러온 카드가 화면을 다 못 채우면 스크롤이 생길 때까지 다음 페이지를 이어서 받음
+  // 불러온 카드가 화면을 다 못 채우면 스크롤이 생길 때까지 다음 페이지를 이어서 받음.
+  // 열 개수가 늘면 같은 카드도 키가 줄어 화면 안에 다 들어갈 수 있다 — 첫 페이지는 1열로 그린 뒤 폭을 재서 열을 늘리므로
+  // 열 개수가 바뀔 때도 다시 본다. 이걸 빼면 큰 화면에서 첫 10개만 보이고 스크롤할 곳이 없어 멈춘다 (#125)
   useEffect(() => {
     loadMoreIfNeeded();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [visible.length, hasNext, view, listLoading]);
+  }, [visible.length, hasNext, view, listLoading, columnCount]);
+  // 창을 키워 목록 영역이 커져도(스크롤이 사라질 수 있음) 다시 본다. 관찰 콜백은 한 번 만들고 최신 판단을 ref 로 부른다
+  const loadMoreIfNeededRef = useRef(loadMoreIfNeeded);
+  loadMoreIfNeededRef.current = loadMoreIfNeeded;
+  useEffect(() => {
+    const el = bodyRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => loadMoreIfNeededRef.current());
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   return (
     <div className={styles.page}>
