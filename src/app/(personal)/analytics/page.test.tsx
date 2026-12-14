@@ -59,7 +59,7 @@ describe("분석 페이지", () => {
     });
     renderPersonal(<AnalyticsPage />);
 
-    expect(await screen.findByRole("status")).toHaveTextContent("아직 분석할 탐색 기록이 없어요.");
+    expect(await screen.findByRole("status")).toHaveTextContent("최근 7일 동안 탐색한 세션이 없어요.");
     expect(screen.queryByRole("heading", { name: "탐색 성향" })).not.toBeInTheDocument();
   });
 
