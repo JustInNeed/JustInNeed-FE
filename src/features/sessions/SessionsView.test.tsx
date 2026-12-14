@@ -393,7 +393,10 @@ describe("세션 목록 — 카드 배치 (#105)", () => {
   const splitInto = (list: SessionListItem[], n: number) =>
     Array.from({ length: n }, (_, col) => titles(list.filter((_, i) => i % n === col)));
 
-  afterEach(() => vi.restoreAllMocks());
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
 
   it("[#105 S1·S2] 폭에 들어가는 만큼 열을 만들고, 최신순 카드를 왼쪽 열부터 한 장씩 차례로 담는다", async () => {
     // jsdom 은 레이아웃이 없어 목록 폭을 직접 준다 — 1100px 이면 320px 카드 3열
@@ -427,6 +430,64 @@ describe("세션 목록 — 카드 배치 (#105)", () => {
     const after = columnTitles(container);
     before.forEach((col, i) => expect(after[i].slice(0, col.length)).toEqual(col));
     expect(after).toEqual(splitInto(SESSION_LIST.slice(0, 20), 3));
+  });
+
+  /** 스크롤 영역 크기 — 보이는 높이는 height(), 내용 높이는 가장 긴 열의 카드 수 × 100px */
+  const sizeBody = (container: HTMLElement, height: () => number) => {
+    const body = container.querySelector<HTMLElement>(".body")!;
+    const tallest = () =>
+      Math.max(0, ...[...body.querySelectorAll(".grid > .column")].map((col) => col.querySelectorAll(".card").length));
+    Object.defineProperties(body, {
+      clientHeight: { configurable: true, get: height },
+      scrollHeight: { configurable: true, get: () => Math.max(height(), tallest() * 100) },
+      scrollTop: { configurable: true, get: () => 0 },
+    });
+  };
+
+  it("[#125 S1] 첫 10개가 여러 열로 나뉘어 화면 안에 다 들어가면 다음 페이지를 이어서 받는다", async () => {
+    // 700px 이면 2열. 1열일 땐 1000px 로 화면(600px)을 넘지만, 2열이 되면 500px 로 화면 안에 다 들어가 스크롤이 없다
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(function (this: HTMLElement) {
+      return this.classList.contains("grid") ? 700 : 0;
+    });
+    const view = renderPersonal(<SessionsView />);
+    sizeBody(view.container, () => 600);
+
+    // 20장이면 2열 1000px 로 화면을 넘으니 거기서 멈춘다
+    await waitFor(() => expect(cardTitles()).toHaveLength(20));
+    expect(requests).toEqual([q(0), q(1)]);
+  });
+
+  it("[#125 S2] 창을 키워 목록 영역이 커지면 다음 페이지를 이어서 받는다", async () => {
+    const resizeCallbacks: ResizeObserverCallback[] = [];
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(cb: ResizeObserverCallback) {
+          resizeCallbacks.push(cb);
+        }
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(function (this: HTMLElement) {
+      return this.classList.contains("grid") ? 375 : 0;
+    });
+    let height = 500;
+    const view = renderPersonal(<SessionsView />);
+    sizeBody(view.container, () => height);
+
+    // 1열 10장 1000px · 보이는 높이 500px — 아직 화면을 넘으니 더 받지 않는다
+    await screen.findByRole("heading", { level: 3, name: ROME.title });
+    expect(cardTitles()).toHaveLength(10);
+    expect(requests).toEqual([q(0)]);
+
+    // 창을 키워 보이는 높이가 1200px 이 되면 스크롤 80% 지점을 넘은 셈이라 다음 페이지를 받는다
+    height = 1200;
+    const entry = { contentRect: { width: 375, height } } as ResizeObserverEntry;
+    resizeCallbacks.forEach((cb) => cb([entry], {} as ResizeObserver));
+    await waitFor(() => expect(cardTitles()).toHaveLength(20));
+    expect(requests).toEqual([q(0), q(1)]);
   });
 });
 
