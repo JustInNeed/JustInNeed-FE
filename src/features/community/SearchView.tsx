@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Icon, Button, InlineState, PageHeader } from "@/components/ui";
 import { MindmapPreview } from "@/components/mindmap/MindmapPreview";
 import { profilePath } from "./CommunityView";
+import { HashtagSearchBox } from "./HashtagSearchBox";
 import type { FeedPost, SearchedProfile } from "./toCommunityData";
 import type { SearchTab } from "./useSearchTab";
 import styles from "./Community.module.css";
@@ -32,15 +33,8 @@ export function SearchView({ input, onInputChange, q, mindmaps, profiles }: Sear
     <div className={styles.page}>
       <PageHeader title="검색" />
       <div className={styles.searchPageHead}>
-        <div className={styles.searchBoxPlain}>
-          <span className={styles.searchIcon}><Icon name="search" size={16} /></span>
-          <input
-            value={input}
-            onChange={(e) => onInputChange(e.target.value)}
-            placeholder="해시태그로 프로필·마인드맵 찾기 (예: # 파리)"
-            aria-label="해시태그 검색"
-            className={styles.searchInputPlain}
-          />
+        <div className={styles.searchWrap}>
+          <HashtagSearchBox value={input} onChange={onInputChange} onClear={() => onInputChange("")} />
         </div>
         <div className={styles.filterRow}>
           <Button variant="secondary" active={filter === "mindmap"} onClick={() => setFilter("mindmap")}>
