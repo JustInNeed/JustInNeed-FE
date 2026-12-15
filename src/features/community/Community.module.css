@@ -265,23 +265,29 @@
 .secHead {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 12px;
   margin-bottom: 12px;
 }
 .secTitle {
+  flex-shrink: 0;
   margin: 0;
   font-size: 14px;
   font-weight: 600;
   color: var(--ink-700);
+  white-space: nowrap;
 }
 .secTitleInk {
   margin: 0;
   font-size: 14px;
   font-weight: 600;
 }
+/* 칩 묶음은 영역 오른쪽 끝에 붙는다. 좁은 화면에서만 줄바꿈하고, 그때도 오른쪽 정렬 */
 .secChips {
+  flex: 1;
+  min-width: 0;
   display: flex;
   flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 4px;
 }
 .secChip {

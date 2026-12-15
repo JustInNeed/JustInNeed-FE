@@ -12,6 +12,7 @@ import {
   URL_ONLY_CARD,
 } from "@/test/fixtures/communityApi";
 import {
+  BASIS_TAG_LIMIT,
   toDetailSession,
   toFeedPost,
   toRecommendation,
@@ -73,6 +74,13 @@ describe("그 밖의 응답 변환", () => {
     const rec = toRecommendation(INTERESTS);
     expect(rec.basisTags).toEqual(["# 파리", "# 로마"]);
     expect(rec.posts.map((p) => p.id)).toEqual(["12", "13", "14"]);
+  });
+
+  it("추천 응답 — 근거 태그는 BE 가 준 순서대로 앞의 5개만 쓴다", () => {
+    const basisHashtags = ["야간열차", "프라하", "미슐랭", "파리", "로마", "비엔나", "카페"];
+    const rec = toRecommendation({ ...INTERESTS, basisHashtags });
+    expect(BASIS_TAG_LIMIT).toBe(5);
+    expect(rec.basisTags).toEqual(["# 야간열차", "# 프라하", "# 미슐랭", "# 파리", "# 로마"]);
   });
 
   it("떠오르는 해시태그 · 검색 해시태그에 # 를 붙인다", () => {
