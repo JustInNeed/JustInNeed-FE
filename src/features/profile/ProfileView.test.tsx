@@ -94,6 +94,7 @@ describe("내 프로필", () => {
     expect(stat("노드")).toBe("218"); // 비공개 태그의 노드를 빼지 않는다
     expect(stat("공유 세션")).toBe("5"); // 응답의 공개 세션 수 — 핀고정 수가 아니다
     expect(stat("좋아요")).toBe("87");
+    expect(stat("팔로워")).toBe("12"); // 나를 팔로우한 사람 수
     expect(screen.queryByText("나도 탐색중")).not.toBeInTheDocument();
   });
 
@@ -368,12 +369,13 @@ describe("다른 사용자 프로필", () => {
     expect(screen.queryByRole("button", { name: "프로필 수정" })).not.toBeInTheDocument();
   });
 
-  it("[X-OPRF-01 S4] 노드 수 · 공개 세션 수 · 좋아요 수가 보이고 나도 탐색중 통계는 없다", () => {
+  it("[X-OPRF-01 S4] 노드 수 · 공개 세션 수 · 좋아요 수 · 팔로워 수가 보이고 나도 탐색중 통계는 없다", () => {
     renderOther();
 
     expect(stat("노드")).toBe("142");
     expect(stat("공유 세션")).toBe("4");
     expect(stat("좋아요")).toBe("284");
+    expect(stat("팔로워")).toBe("30");
     expect(screen.queryByText("나도 탐색중")).not.toBeInTheDocument();
   });
 
@@ -471,6 +473,28 @@ describe("다른 사용자 프로필", () => {
       const following = await screen.findByRole("button", { name: "팔로잉" });
       expect(following).toHaveClass("secondary");
       expect(following).not.toHaveClass("primary");
+    });
+
+    it("[X-OPRF-01 S4] 팔로우하면 팔로워 수가 1 오르고, 다시 누르면 처음 수로 돌아온다", async () => {
+      serveFollow();
+      const { user } = renderOther();
+      expect(stat("팔로워")).toBe("30");
+
+      await user.click(screen.getByRole("button", { name: "팔로우" }));
+      await waitFor(() => expect(stat("팔로워")).toBe("31"));
+
+      await user.click(await screen.findByRole("button", { name: "팔로잉" }));
+      await waitFor(() => expect(stat("팔로워")).toBe("30"));
+    });
+
+    it("[X-OPRF-01 S4] 팔로우가 실패하면 팔로워 수도 처음으로 돌아온다", async () => {
+      server.use(http.patch(`${API}/community/profiles/7/follow`, () => HttpResponse.error()));
+      const { user } = renderOther();
+
+      await user.click(screen.getByRole("button", { name: "팔로우" }));
+
+      expect(await screen.findByText(CONNECTION_ERROR)).toBeInTheDocument();
+      expect(stat("팔로워")).toBe("30");
     });
 
     it("[X-OPRF-03 S2] 팔로우가 서버에 닿지 못하면 '팔로우' 로 되돌리고 연결 실패 문구를 토스트로 보여준다", async () => {
