@@ -405,7 +405,8 @@ describe("세션 목록 — 카드 배치 (#105)", () => {
     });
     const { container } = renderSessions();
     await screen.findByRole("heading", { level: 3, name: ROME.title });
-    expect(columnTitles(container)).toEqual(splitInto(SESSION_LIST.slice(0, 10), 3));
+    // 첫 화면은 1열로 그린 뒤 폭을 재서 열을 늘린다 — 열이 정해질 때까지 기다린다 (#136)
+    await waitFor(() => expect(columnTitles(container)).toEqual(splitInto(SESSION_LIST.slice(0, 10), 3)));
   });
 
   it("[#105 S3] 좁은 화면은 한 열이다", async () => {
@@ -423,6 +424,8 @@ describe("세션 목록 — 카드 배치 (#105)", () => {
     });
     const { container, scroll } = renderSessions();
     await screen.findByRole("heading", { level: 3, name: ROME.title });
+    // 1열에서 3열로 바뀌기 전의 배치를 기준으로 삼지 않도록 열이 정해질 때까지 기다린다 (#136)
+    await waitFor(() => expect(columnTitles(container)).toHaveLength(3));
     const before = columnTitles(container);
 
     scroll.toBottom();
