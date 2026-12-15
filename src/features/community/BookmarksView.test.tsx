@@ -14,14 +14,17 @@ import {
   SAME_NAME_BUNDLE,
   UNNAMED_BUNDLE,
 } from "@/test/fixtures/bookmarksApi";
-import { CARD_SESSIONS } from "@/test/fixtures/communityApi";
+import { CARD_SESSIONS, CONTENT_CARD, REACTED_CARD } from "@/test/fixtures/communityApi";
 import { API, fail, ok, server, SERVER_ERROR } from "@/test/msw/server";
 import { renderPersonal } from "@/test/render";
 import { mockRouter } from "@/test/router";
 import type { SavedBundle, SavedMindmap } from "@/lib/viewTypes";
 import { BookmarksView, type BookmarksViewProps } from "./BookmarksView";
 import { toOriginalView, toSavedBundle, toSavedMindmap } from "./toBookmarks";
+import { toFeedPost, type FeedPost } from "./toCommunityData";
 import type { BookmarkTab } from "./useBookmarkTab";
+
+const LIKED: FeedPost[] = [REACTED_CARD, CONTENT_CARD].map(toFeedPost);
 
 function tabOf<T>(items: T[], overrides: Partial<BookmarkTab<T>> = {}): BookmarkTab<T> {
   return {
@@ -44,7 +47,7 @@ const MINDMAPS = saved(CARD_BOOKMARK, PICKED_BOOKMARK, MIXED_BOOKMARK);
 const BUNDLES: SavedBundle[] = [NAMED_BUNDLE, SAME_NAME_BUNDLE, UNNAMED_BUNDLE].map(toSavedBundle);
 
 function renderBookmarks(props: Partial<BookmarksViewProps> = {}) {
-  return renderPersonal(<BookmarksView mindmaps={tabOf(MINDMAPS)} bundles={tabOf(BUNDLES)} {...props} />);
+  return renderPersonal(<BookmarksView mindmaps={tabOf(MINDMAPS)} bundles={tabOf(BUNDLES)} liked={tabOf(LIKED)} {...props} />);
 }
 
 const tab = (name: RegExp) => screen.getByRole("button", { name });
@@ -68,8 +71,28 @@ describe("BookmarksView — 탭 · 목록", () => {
     renderBookmarks({ mindmaps: tabOf(MINDMAPS, { hasNext: true }) });
     expect(tab(/^마인드맵/)).toHaveTextContent("마인드맵 (3+)");
     expect(tab(/^해시태그 묶음/)).toHaveTextContent("해시태그 묶음 (3)");
-    expect(tab(/^마인드맵/)).toHaveClass("active");
+    expect(tab(/^좋아요 누른 세션/)).toHaveTextContent("좋아요 누른 세션 (2)");
+    expect(tab(/^마인드맵/)).toHaveClass("bmTabOn"); // 프로필과 같은 밑줄 탭
+    expect(tab(/^마인드맵/)).toHaveAttribute("aria-pressed", "true");
+    expect(tab(/^해시태그 묶음/)).not.toHaveClass("bmTabOn");
     expect(screen.queryByRole("button", { name: /^세션/ })).toBeNull();
+  });
+
+  it("좋아요 누른 세션 탭은 커뮤니티 피드와 같은 카드를 받은 순서대로 보여준다", async () => {
+    const { user } = renderBookmarks();
+    await user.click(tab(/^좋아요 누른 세션/));
+
+    expect(tab(/^좋아요 누른 세션/)).toHaveClass("bmTabOn");
+    const cards = document.querySelectorAll(".feedList > *");
+    expect(cards).toHaveLength(2);
+    expect(cards[0]).toHaveTextContent(LIKED[0].title);
+    expect(cards[1]).toHaveTextContent(LIKED[1].title);
+  });
+
+  it("좋아요 누른 세션이 없으면 그 탭에 맞는 빈 안내를 보여준다", async () => {
+    const { user } = renderBookmarks({ liked: tabOf<FeedPost>([]) });
+    await user.click(tab(/^좋아요 누른 세션/));
+    expect(screen.getByText("아직 좋아요 누른 세션이 없어요")).toBeInTheDocument();
   });
 
   it("불러오기 전 탭에는 수를 쓰지 않는다", () => {

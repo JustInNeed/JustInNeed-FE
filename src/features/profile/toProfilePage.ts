@@ -112,6 +112,7 @@ export function toMyProfilePage(res: MyProfileResponse): ProfilePageData {
     hashtags: res.hashtags.map(toHashtagSetting),
     sharedSessionCount: res.sharedSessionCount,
     followerCount: res.followerCount,
+    followingCount: res.followingCount,
   };
 }
 

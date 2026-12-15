@@ -219,7 +219,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["mindmaps_3"];
+        get: operations["mindmaps_4"];
         put?: never;
         post?: never;
         delete?: never;
@@ -351,6 +351,22 @@ export interface paths {
         put?: never;
         post?: never;
         delete: operations["deleteId"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/community/me/likes/mindmaps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["mindmaps_3"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1483,6 +1499,11 @@ export interface components {
             message: string | null;
             success: boolean;
         };
+        ApiResponseLikedMindmaps: {
+            data: components["schemas"]["LikedMindmaps"] | null;
+            message: string | null;
+            success: boolean;
+        };
         ApiResponseListInterestView: {
             data: components["schemas"]["InterestView"][] | null;
             message: string | null;
@@ -1989,6 +2010,10 @@ export interface components {
             /** Format: int64 */
             interestId: number;
         };
+        LikedMindmaps: {
+            hasNext: boolean;
+            mindmaps: components["schemas"]["CommunityCard"][];
+        };
         LoginTokenResponse: {
             accessToken: string;
             needsNickname: boolean;
@@ -2070,6 +2095,8 @@ export interface components {
             bio: string | null;
             /** Format: int64 */
             followerCount: number;
+            /** Format: int64 */
+            followingCount: number;
             hashtags: components["schemas"]["TagView"][];
             interests: components["schemas"]["MyInterest"][];
             /** Format: int64 */
@@ -2842,7 +2869,7 @@ export interface operations {
             };
         };
     };
-    mindmaps_3: {
+    mindmaps_4: {
         parameters: {
             query?: {
                 page?: number;
@@ -3063,6 +3090,29 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseDeletedInterest"];
+                };
+            };
+        };
+    };
+    mindmaps_3: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseLikedMindmaps"];
                 };
             };
         };
