@@ -302,6 +302,15 @@ function mockSearch({
 const settle = () => new Promise((resolve) => setTimeout(resolve, 350));
 
 describe("CommunityView — 검색바", () => {
+  it("검색 페이지와 같은 검색바(HashtagSearchBox)를 스크롤 본문 밖에 둔다", () => {
+    renderCommunity();
+    const input = screen.getByRole("textbox", { name: "해시태그 검색" });
+    expect(input).toHaveClass("searchInput");
+    expect(input.parentElement).toHaveClass("searchBox");
+    expect(input.closest(".searchHead")).not.toBeNull();
+    expect(input.closest(".body")).toBeNull();
+  });
+
   it("[COM-5-1@1 S1·S2] 검색어를 입력하면 연관 해시태그 · 프로필 추천 · 마인드맵 탐색 드롭다운이 열린다", async () => {
     const urls = mockSearch();
     const { user } = renderCommunity();

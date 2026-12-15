@@ -48,6 +48,18 @@ describe("SearchView — 검색창 · 탭", () => {
     expect(onInputChange).toHaveBeenCalledWith("로");
   });
 
+  it("커뮤니티와 같은 검색바(같은 모양 · 같은 자리)를 쓰고, × 로 검색어를 지운다", async () => {
+    const onInputChange = vi.fn();
+    const { user } = renderSearch({ input: "# 파리", onInputChange });
+    const input = screen.getByRole("textbox", { name: "해시태그 검색" });
+    // 커뮤니티 페이지와 같은 HashtagSearchBox 클래스 (높이 · 테두리 · 글자가 한 곳에서 정해진다)
+    expect(input).toHaveClass("searchInput");
+    expect(input.parentElement).toHaveClass("searchBox");
+    expect(input.closest(".searchHead, .searchPageHead")).not.toBeNull();
+    await user.click(screen.getByRole("button", { name: "검색어 지우기" }));
+    expect(onInputChange).toHaveBeenCalledWith("");
+  });
+
   it("[COM-5-1@2 S3] 탭마다 불러온 수를 보여주고, 뒤에 더 있으면 + 를 붙인다", () => {
     renderSearch();
     expect(tabButton("마인드맵 (3+)")).toHaveClass("active");

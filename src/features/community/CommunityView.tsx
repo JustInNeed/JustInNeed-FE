@@ -3,13 +3,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { withoutHash } from "@/lib/format";
 import { useRouter } from "next/navigation";
-import { Card, Icon, PageHeader, InlineState } from "@/components/ui";
+import { Card, PageHeader, InlineState } from "@/components/ui";
 import { MindmapDetailModal } from "@/components/mindmap/MindmapDetailModal";
 import { getCardSessions } from "@/lib/api";
 import { usePersonal } from "@/lib/app/PersonalContext";
 import { useApi, type UseApiResult } from "@/lib/hooks/useApi";
 import type { TrendingHashtag } from "@/lib/viewTypes";
 import { FeedCard } from "./FeedCard";
+import { HashtagSearchBox } from "./HashtagSearchBox";
 import { SearchResultsPanel } from "./SearchResultsPanel";
 import { DEFAULT_AVATAR, toDetailSession, type FeedPost, type FeedRecommendation, type SimilarPersonRow } from "./toCommunityData";
 import { useCardReactions } from "./useCardReactions";
@@ -113,35 +114,22 @@ export function CommunityView({ sections }: CommunityViewProps) {
   return (
     <div className={styles.page}>
       <PageHeader title="커뮤니티" />
-      <div className={styles.body}>
+      {/* 검색바는 스크롤 밖 — 검색 페이지와 같은 자리 · 같은 폭 (스크롤바와 상관없이) */}
+      <div className={styles.searchHead}>
         <div ref={searchRef} className={styles.searchWrap}>
-          <div className={`${styles.searchBox} ${searchOpen && hasResults ? styles.searchBoxOn : ""}`}>
-            <span className={styles.searchIcon}><Icon name="search" size={16} /></span>
-            <input
-              type="text"
-              value={query}
-              onChange={(e) => {
-                setQuery(e.target.value);
-                setSearchOpen(true);
-              }}
-              onFocus={() => setSearchOpen(true)}
-              placeholder="해시태그로 프로필·마인드맵 찾기 (예: # 파리)"
-              aria-label="해시태그 검색"
-              className={styles.searchInput}
-            />
-            {query && (
-              <button
-                onClick={() => {
-                  setQuery("");
-                  setSearchOpen(false);
-                }}
-                className={styles.searchClear}
-                aria-label="검색어 지우기"
-              >
-                <Icon name="x" size={12} />
-              </button>
-            )}
-          </div>
+          <HashtagSearchBox
+            value={query}
+            onChange={(v) => {
+              setQuery(v);
+              setSearchOpen(true);
+            }}
+            onFocus={() => setSearchOpen(true)}
+            onClear={() => {
+              setQuery("");
+              setSearchOpen(false);
+            }}
+            active={searchOpen && hasResults}
+          />
           {searchOpen && hasResults && (
             <SearchResultsPanel
               results={search.results}
@@ -151,7 +139,8 @@ export function CommunityView({ sections }: CommunityViewProps) {
             />
           )}
         </div>
-
+      </div>
+      <div className={styles.body}>
         {allEmpty ? (
           <div className={styles.pageEmpty}>
             <InlineState

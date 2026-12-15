@@ -41,8 +41,13 @@
 }
 
 /* ---- 검색바 ---- */
+/* 커뮤니티 · 검색 페이지 공통 해시태그 검색바 (HashtagSearchBox). 둘 다 스크롤 밖 머리 영역에 둬 자리 · 폭이 같다 */
+.searchHead {
+  padding: 0 28px;
+  position: relative;
+  z-index: 5; /* 결과 목록이 아래 스크롤 본문 위로 */
+}
 .searchWrap {
-  grid-column: 1 / -1;
   position: relative;
   margin-bottom: 16px;
 }
@@ -53,9 +58,12 @@
   border-radius: 14px;
   transition: all 0.15s;
 }
+.searchBox:focus-within {
+  border-color: var(--green-400);
+}
+/* 결과 목록이 열려 있으면 (포커스가 목록으로 가도) 초록 테두리 유지. 검색 페이지와 똑같게 바깥 그림자는 없다 */
 .searchBoxOn {
   border-color: var(--green-400);
-  box-shadow: 0 0 0 4px var(--green-50);
 }
 .searchIcon {
   position: absolute;
@@ -505,24 +513,6 @@
 /* 위 여백은 제목(PageHeader)이 맡는다 — 커뮤니티 화면과 같은 간격 (QA-026) */
 .searchPageHead {
   padding: 0 28px;
-}
-.searchBoxPlain {
-  position: relative;
-  margin-bottom: 14px;
-}
-.searchInputPlain {
-  width: 100%;
-  padding: 14px 18px 14px 44px;
-  font-size: 15px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--surface);
-  outline: none;
-  box-sizing: border-box;
-  transition: border-color 0.12s;
-}
-.searchInputPlain:focus {
-  border-color: var(--green-400);
 }
 .filterRow {
   display: flex;
