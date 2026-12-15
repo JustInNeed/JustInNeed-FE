@@ -66,8 +66,8 @@ export function AnalyticsView({ cards, tips = SURFING_TIPS, random = Math.random
         <div className={styles.stateWrap}>
           <InlineState
             kind="empty"
-            title="아직 분석할 탐색 기록이 없어요."
-            description="확장 프로그램이 탐색 세션을 모으면 탐색 패턴 분석과 추천이 여기에 보여요."
+            title="최근 7일 동안 탐색한 세션이 없어요."
+            description="분석과 추천은 최근 7일 동안 모은 탐색 세션으로 만들어요. 확장 프로그램을 켜고 탐색하면 여기에 보여요."
           />
         </div>
       ) : (

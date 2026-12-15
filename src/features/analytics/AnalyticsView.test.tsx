@@ -339,8 +339,10 @@ describe("카드별 불러오기", () => {
   it("[ANA-1-1 S4] [ANA-5 S2] 모든 카드에 데이터가 없으면 빈 상태 하나만 보이고 카드 · 배너는 그리지 않는다", () => {
     setup(NO_DATA);
     const empty = screen.getByRole("status");
-    expect(empty).toHaveTextContent("아직 분석할 탐색 기록이 없어요.");
-    expect(empty).toHaveTextContent("확장 프로그램이 탐색 세션을 모으면 탐색 패턴 분석과 추천이 여기에 보여요.");
+    expect(empty).toHaveTextContent("최근 7일 동안 탐색한 세션이 없어요.");
+    expect(empty).toHaveTextContent(
+      "분석과 추천은 최근 7일 동안 모은 탐색 세션으로 만들어요. 확장 프로그램을 켜고 탐색하면 여기에 보여요.",
+    );
     expect(screen.queryByRole("heading", { name: "탐색 성향" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^슬라이드/ })).not.toBeInTheDocument();
   });
@@ -381,7 +383,7 @@ describe("카드별 불러오기", () => {
       recommendations: failed("실패"),
     });
     expect(screen.getAllByRole("alert")).toHaveLength(4);
-    expect(screen.queryByText("아직 분석할 탐색 기록이 없어요.")).not.toBeInTheDocument();
+    expect(screen.queryByText("최근 7일 동안 탐색한 세션이 없어요.")).not.toBeInTheDocument();
   });
 
   it("[ANA-1-1 S3] [ANA-2-4 R1] 그 카드에 데이터가 없으면 안내 문구가 보인다", () => {
