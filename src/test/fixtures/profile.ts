@@ -75,6 +75,7 @@ export const API_MY_PROFILE: MyProfileResponse = {
   totalNodeCount: 218,
   sharedSessionCount: 5,
   likeCount: 87,
+  followerCount: 12,
   topHashtags: MY_TOP_HASHTAGS,
   hashtags: [...MY_TOP_HASHTAGS, apiHashtag(6, "기차", 6), apiHashtag(7, "비자", 4, false)],
   interests: ["유럽여행", "HCI", "미술관", "프론트엔드", "독서"].map((hashtag, i) => ({ interestId: i + 1, hashtag })),
@@ -115,6 +116,7 @@ export const MY_PROFILE_PAGE: ProfilePageData = {
   sessions: API_MY_PROFILE.pinnedSessions,
   hashtags: API_MY_PROFILE.hashtags.map((t) => ({ id: t.hashtagId, tag: `#${t.hashtag}`, count: t.nodeCount, isPublic: t.isPublic })),
   sharedSessionCount: API_MY_PROFILE.sharedSessionCount,
+  followerCount: API_MY_PROFILE.followerCount,
 };
 
 // ---------- 다른 사용자 프로필 (@wanderlust) ----------
@@ -160,6 +162,7 @@ export const OTHER_PROFILE_PAGE: ProfilePageData = {
   mindmaps: OTHER_MINDMAPS,
   sessions: [],
   sharedSessionCount: OTHER_SESSIONS.length,
+  followerCount: 30,
 };
 
 // ---------- 커뮤니티 프로필 API 응답 (실제 응답 모양) ----------
@@ -190,6 +193,7 @@ export const API_PROFILE: CommunityProfileResponse = {
   ],
   interests: ["놀이", "동물병원"],
   likeCount: 2,
+  followerCount: 3,
   likedByMe: true,
   following: true,
 };

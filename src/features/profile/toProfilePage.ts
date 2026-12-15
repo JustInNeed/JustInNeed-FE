@@ -84,6 +84,7 @@ export function toProfilePage(res: CommunityProfileResponse): ProfilePageData {
     mindmaps: [],
     sessions: [],
     sharedSessionCount: res.sharedSessionCount,
+    followerCount: res.followerCount,
     likedByMe: res.likedByMe,
     following: res.following,
   };
@@ -110,6 +111,7 @@ export function toMyProfilePage(res: MyProfileResponse): ProfilePageData {
     sessions: res.pinnedSessions,
     hashtags: res.hashtags.map(toHashtagSetting),
     sharedSessionCount: res.sharedSessionCount,
+    followerCount: res.followerCount,
   };
 }
 

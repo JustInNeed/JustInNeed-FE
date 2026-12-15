@@ -383,6 +383,8 @@ function ProfileScreen({
           <Stat n={profile.nodes} l="노드" />
           <Stat n={data.sharedSessionCount} l="공유 세션" />
           <Stat n={like.count} l="좋아요" />
+          {/* 팔로우 응답엔 수가 없어 처음 받은 수에 내 팔로우 변화만 더한다 */}
+          <Stat n={data.followerCount + (following ? 1 : 0) - (data.following ? 1 : 0)} l="팔로워" />
         </div>
 
         {(profile.topTags.length > 0 || profile.interests.length > 0) && (

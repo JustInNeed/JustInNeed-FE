@@ -2068,6 +2068,8 @@ export interface components {
         };
         MyProfile: {
             bio: string | null;
+            /** Format: int64 */
+            followerCount: number;
             hashtags: components["schemas"]["TagView"][];
             interests: components["schemas"]["MyInterest"][];
             /** Format: int64 */
@@ -2167,6 +2169,8 @@ export interface components {
             bio: string | null;
             /** Format: int32 */
             code: number;
+            /** Format: int64 */
+            followerCount: number;
             following: boolean;
             interests: string[];
             /** Format: int64 */
