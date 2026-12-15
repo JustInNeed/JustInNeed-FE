@@ -32,7 +32,8 @@ function mockLists({
   mindmaps = () => ok(BOOKMARK_MINDMAPS_PAGE),
   bundles = () => ok(BOOKMARK_BUNDLES_PAGE),
   liked = () => ok({ mindmaps: [], hasNext: false }),
-}: { mindmaps?: Handler; bundles?: Handler; liked?: Handler } = {}) {
+  tagMindmaps = () => ok({ mindmaps: [], hasNext: false }),
+}: { mindmaps?: Handler; bundles?: Handler; liked?: Handler; tagMindmaps?: Handler } = {}) {
   const urls: URL[] = [];
   const handle = (fn: Handler) => ({ request }: { request: Request }) => {
     const url = new URL(request.url);
@@ -40,7 +41,13 @@ function mockLists({
     return fn(url);
   };
   server.use(
-    http.get(`${BASE}/mindmaps`, handle(mindmaps)),
+    // 해시태그로 고른 미니 마인드맵(target=HASHTAG)은 해시태그 탭 아래쪽 — 마인드맵 탭 기록과 섞지 않는다
+    http.get(`${BASE}/mindmaps`, ({ request }) => {
+      const url = new URL(request.url);
+      if (url.searchParams.get("target") === "HASHTAG") return tagMindmaps(url);
+      urls.push(url);
+      return mindmaps(url);
+    }),
     http.get(`${BASE}/hashtag-bundles`, handle(bundles)),
     // 좋아요 목록은 북마크가 아니라 따로 센다 — urls 에 넣지 않는다
     http.get(`${API}/community/me/likes/mindmaps`, ({ request }) => liked(new URL(request.url))),
@@ -73,7 +80,7 @@ describe("/bookmarks 페이지 — 목록", () => {
     expect(screen.getByText("파리 미식 지도")).toBeInTheDocument();
     expect(urls.map((u) => `${u.pathname}${u.search}`).sort()).toEqual([
       "/community/me/bookmarks/hashtag-bundles?page=0&size=10",
-      "/community/me/bookmarks/mindmaps?page=0&size=10",
+      "/community/me/bookmarks/mindmaps?page=0&size=10&target=NODE",
     ]);
   });
 
@@ -171,7 +178,13 @@ function mockWrites({
 const mapCard = (title: string) => screen.getByText(title).closest<HTMLElement>(".card")!;
 const removeCard = async (user: ReturnType<typeof renderPersonal>["user"], title: string) =>
   user.click(within(mapCard(title)).getByRole("button", { name: "북마크 해제" }));
-const bundleTitles = () => Array.from(document.querySelectorAll(".bundleTitle"), (el) => el.textContent);
+const bundleTitles = () =>
+  Array.from(
+    document.querySelectorAll(".bundleRow"),
+    (row) =>
+      row.querySelector(".bundleRowName")?.textContent ??
+      Array.from(row.querySelectorAll(".bundleRowTags > :not(.bundleRowName)"), (c) => c.textContent).join(" "),
+  );
 const undoButton = () => screen.findByRole("button", { name: "되돌리기" });
 
 async function renderLoaded() {
@@ -228,8 +241,8 @@ describe("/bookmarks 페이지 — 북마크 해제", () => {
     const calls = mockWrites();
     const { user } = await renderLoaded();
     await user.click(tab(/^해시태그 묶음/));
-    const second = document.querySelectorAll<HTMLElement>(".bundleCard")[1];
-    await user.click(within(second).getByRole("button", { name: "북마크 해제" }));
+    const second = document.querySelectorAll<HTMLElement>(".bundleRow")[1];
+    await user.click(within(second).getByRole("button", { name: "저장 해제" }));
     expect(bundleTitles()).toEqual(["미술관 모음", "# 호스텔 # 무료투어"]);
     await waitFor(() => expect(calls.deleted).toEqual([String(SAME_NAME_BUNDLE.bookmarkId)]));
   });
@@ -374,8 +387,8 @@ describe("/bookmarks 페이지 — 되돌리기", () => {
     const calls = mockWrites({ post: () => ok({ code: 201, bookmarkId: 700 }, { status: 201 }) });
     const { user } = await renderLoaded();
     await user.click(tab(/^해시태그 묶음/));
-    const last = document.querySelectorAll<HTMLElement>(".bundleCard")[1];
-    await user.click(within(last).getByRole("button", { name: "북마크 해제" }));
+    const last = document.querySelectorAll<HTMLElement>(".bundleRow")[1];
+    await user.click(within(last).getByRole("button", { name: "저장 해제" }));
     await user.click(await undoButton());
     await waitFor(() =>
       expect(calls.posted).toEqual([
@@ -388,10 +401,10 @@ describe("/bookmarks 페이지 — 되돌리기", () => {
         },
       ]),
     );
-    await waitFor(() => expect(document.querySelectorAll(".bundleCard")).toHaveLength(3));
-    const first = document.querySelector<HTMLElement>(".bundleCard")!;
+    await waitFor(() => expect(document.querySelectorAll(".bundleRow")).toHaveLength(3));
+    const first = document.querySelector<HTMLElement>(".bundleRow")!;
     expect(within(first).getByText("# 프라도")).toBeInTheDocument();
-    await user.click(within(first).getByRole("button", { name: "북마크 해제" }));
+    await user.click(within(first).getByRole("button", { name: "저장 해제" }));
     await waitFor(() => expect(calls.deleted).toEqual([String(SAME_NAME_BUNDLE.bookmarkId), "700"]));
   });
 
@@ -400,8 +413,8 @@ describe("/bookmarks 페이지 — 되돌리기", () => {
     const calls = mockWrites();
     const { user } = await renderLoaded();
     await user.click(tab(/^해시태그 묶음/));
-    const third = document.querySelectorAll<HTMLElement>(".bundleCard")[2];
-    await user.click(within(third).getByRole("button", { name: "북마크 해제" }));
+    const third = document.querySelectorAll<HTMLElement>(".bundleRow")[2];
+    await user.click(within(third).getByRole("button", { name: "저장 해제" }));
     await user.click(await undoButton());
     await waitFor(() => expect(calls.posted).toHaveLength(1));
     expect(calls.posted[0]).toMatchObject({ targetIds: UNNAMED_BUNDLE.targetIds });

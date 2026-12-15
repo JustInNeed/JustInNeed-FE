@@ -1,6 +1,6 @@
 // 화면이 props로 받는 데이터 모양 (홈 · 분석 · 커뮤니티 · 북마크 · 프로필 · 설정).
 // API를 연결하면 응답을 이 모양으로 바꿔 넘기고 (홈: features/home/toHomeData), 테스트 픽스처(src/test/fixtures)도 같은 타입을 쓴다.
-import type { BookmarkSaveTarget, SessionListItem } from "@/lib/api";
+import type { BookmarkSaveTarget, CommunityProfileMindmap, SessionListItem } from "@/lib/api";
 import type { MindmapEdge, MindmapNode } from "@/lib/types";
 
 // ---------- 홈 마인드맵 필터 · 검색 ----------
@@ -232,6 +232,15 @@ export interface SavedMindmap {
   /** 카드 전체를 저장했는지 — 되돌릴 때 저장 경로가 다르다 */
   cardBookmark: boolean;
   target: BookmarkSaveTarget<"MINI_MINDMAP">;
+  /** 저장한 노드 · 연결선과 지금 보이는 해시태그 — 고른 것만으로 마인드맵을 그린다 */
+  graph: MindmapGraphParts;
+}
+
+/** 마인드맵을 그리는 데 쓰는 값 — 프로필 전체 마인드맵 응답과 저장한 미니 마인드맵이 같은 모양이다 */
+export interface MindmapGraphParts {
+  hashtags: { hashtagId: number; name: string }[];
+  nodes: CommunityProfileMindmap["nodes"];
+  edges: CommunityProfileMindmap["edges"];
 }
 
 /** 북마크 화면의 해시태그 묶음 하나 */

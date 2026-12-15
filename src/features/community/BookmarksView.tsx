@@ -10,6 +10,8 @@ import { MindmapFullView } from "@/components/mindmap/MindmapFullView";
 import { getBookmarkOriginal, getCardSessions } from "@/lib/api";
 import { useApi } from "@/lib/hooks/useApi";
 import type { SavedBundle, SavedMindmap } from "@/lib/viewTypes";
+import { toFullMindmap } from "@/features/profile/toProfilePage";
+import { withHash } from "@/lib/format";
 import { CardDetail, profilePath } from "./CommunityView";
 import { FeedCard } from "./FeedCard";
 import { MoreResults, tabLabel } from "./SearchView";
@@ -37,16 +39,41 @@ function UnbookmarkButton({ onClick, dark = false }: { onClick: () => void; dark
   );
 }
 
+/** 해시태그 탭의 미니 마인드맵 카드 위 저장 해제(휴지통) 버튼 */
+function RemoveButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button
+      className={`${styles.unbookmark} ${styles.unbookmarkDark}`}
+      onClick={(e) => {
+        e.stopPropagation();
+        onClick();
+      }}
+      aria-label="저장 해제"
+      title="저장 해제"
+    >
+      <Icon name="trash" size={12} />
+    </button>
+  );
+}
+
+/** 두 목록을 한 탭 이름의 수로 — 둘 다 받은 뒤에만 수를 쓴다 */
+function combinedTab(a: SearchTab<unknown>, b: SearchTab<unknown>): SearchTab<unknown> {
+  const ready = a.status === "ready" && b.status === "ready";
+  return { ...a, status: ready ? "ready" : a.status === "ready" ? b.status : a.status, items: [...a.items, ...b.items], hasNext: a.hasNext || b.hasNext };
+}
+
 export interface BookmarksViewProps {
   mindmaps: BookmarkTab<SavedMindmap>;
   bundles: BookmarkTab<SavedBundle>;
+  /** 해시태그를 골라 미니 마인드맵으로 저장한 것 — 해시태그 탭 아래쪽 */
+  tagMindmaps: BookmarkTab<SavedMindmap>;
   /** 내가 좋아요 누른 세션 카드 */
   liked: SearchTab<FeedPost>;
 }
 
 type Filter = "mindmap" | "tags" | "liked";
 
-export function BookmarksView({ mindmaps, bundles, liked }: BookmarksViewProps) {
+export function BookmarksView({ mindmaps, bundles, tagMindmaps, liked }: BookmarksViewProps) {
   const [filter, setFilter] = useState<Filter>("mindmap");
   const [detail, setDetail] = useState<SavedMindmap | null>(null);
   const closeDetail = useCallback(() => setDetail(null), []);
@@ -67,7 +94,7 @@ export function BookmarksView({ mindmaps, bundles, liked }: BookmarksViewProps) 
       <PageHeader title="북마크" />
       <div className={styles.bmTabs}>
         {tabButton("mindmap", "마인드맵", mindmaps)}
-        {tabButton("tags", "해시태그 묶음", bundles)}
+        {tabButton("tags", "해시태그 묶음", combinedTab(bundles, tagMindmaps))}
         {tabButton("liked", "좋아요 누른 세션", liked)}
       </div>
       <div className={styles.searchBody}>
@@ -93,26 +120,7 @@ export function BookmarksView({ mindmaps, bundles, liked }: BookmarksViewProps) 
             </div>
           </TabBody>
         ) : (
-          <TabBody tab={bundles}>
-            <div className={styles.bundleGrid}>
-              {bundles.items.map((g) => (
-                <div key={g.bookmarkId} className={styles.bundleCard}>
-                  <div className={styles.bundleHead}>
-                    {/* 이름 없이 저장한 묶음은 태그가 제목 자리로 간다 */}
-                    <h4 className={styles.bundleTitle}>{g.name ?? g.tags.join(" ")}</h4>
-                    <UnbookmarkButton onClick={() => bundles.remove(g)} />
-                  </div>
-                  {g.name !== null && (
-                    <div className={styles.feedTags} style={{ marginBottom: 0 }}>
-                      {g.tags.map((t) => (
-                        <HashChip key={t} label={t} size="sm" />
-                      ))}
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
-          </TabBody>
+          <TagsTab bundles={bundles} tagMindmaps={tagMindmaps} />
         )}
       </div>
 
@@ -126,6 +134,76 @@ const BOOKMARK_EMPTY = {
   description: "커뮤니티에서 마음에 드는 마인드맵이나 해시태그를 북마크해 보세요.",
 };
 const LIKED_EMPTY = { title: "아직 좋아요 누른 세션이 없어요", description: "커뮤니티에서 마음에 드는 세션에 좋아요를 눌러 보세요." };
+
+/**
+ * 해시태그 탭 — 위에는 해시태그만 저장한 묶음을 줄로 나열하고, 아래에는 해시태그를 골라 미니 마인드맵으로 저장한 카드를 놓는다.
+ * 카드를 누르면 고른 해시태그와 거기 이어진 노드만으로 만든 마인드맵을 바로 띄운다 (원래 마인드맵 전체가 아니다)
+ */
+/** 해시태그로 고른 미니 마인드맵의 제목 — 고른 태그 (graph.hashtags 가 고른 태그만 담는다) */
+const pickedTitle = (m: SavedMindmap) => m.graph.hashtags.map((t) => withHash(t.name)).join(" ") || m.post.title;
+
+function TagsTab({ bundles, tagMindmaps }: { bundles: BookmarkTab<SavedBundle>; tagMindmaps: BookmarkTab<SavedMindmap> }) {
+  const [open, setOpen] = useState<SavedMindmap | null>(null);
+  const close = useCallback(() => setOpen(null), []);
+  const view = useMemo(() => (open ? toFullMindmap(open.graph) : null), [open]);
+  const both = combinedTab(bundles, tagMindmaps);
+  const empty = both.status === "ready" && both.items.length === 0 && !both.hasNext;
+
+  if (empty) return <InlineState kind="empty" title={BOOKMARK_EMPTY.title} description={BOOKMARK_EMPTY.description} />;
+  return (
+    <>
+      <SectionBody tab={bundles}>
+        <div className={styles.bundleRows}>
+          {bundles.items.map((g) => (
+            <div key={g.bookmarkId} className={styles.bundleRow}>
+              <div className={styles.bundleRowTags}>
+                {g.name !== null && <span className={styles.bundleRowName}>{g.name}</span>}
+                {g.tags.map((t) => (
+                  <HashChip key={t} label={t} size="lg" />
+                ))}
+              </div>
+              <Button variant="iconSm" onClick={() => bundles.remove(g)} aria-label="저장 해제" title="저장 해제">
+                <Icon name="trash" size={12} />
+              </Button>
+            </div>
+          ))}
+        </div>
+      </SectionBody>
+      <SectionBody tab={tagMindmaps} heading="미니 마인드맵">
+        <div className={styles.bmGrid}>
+          {tagMindmaps.items.map((m) => (
+            <MindmapCard
+              key={m.bookmarkId}
+              seed={m.post.id}
+              nodes={m.post.nodes}
+              height={210}
+              title={pickedTitle(m)}
+              meta={`by ${m.post.user.name} · 저장 ${m.savedAgo}`}
+              topLeft={<RemoveButton onClick={() => tagMindmaps.remove(m)} />}
+              topRight={`노드 ${m.post.nodes}`}
+              onClick={() => setOpen(m)}
+            />
+          ))}
+        </div>
+      </SectionBody>
+      {open && view && <MindmapFullView title={`${open.post.user.name}님 마인드맵에서 고른 ${pickedTitle(open)}`} mindmap={view} onClose={close} />}
+    </>
+  );
+}
+
+/** 해시태그 탭 안 한 구역의 로딩 · 실패 · 더 보기. 비면 아무것도 그리지 않는다 (두 구역이 다 비면 탭이 빈 안내를 띄운다) */
+function SectionBody({ tab, heading, children }: { tab: SearchTab<unknown>; heading?: string; children: ReactNode }) {
+  if (tab.status === "error") return <InlineState kind="error" title={tab.error ?? "북마크를 불러오지 못했어요."} onRetry={tab.retry} />;
+  if (tab.status !== "ready") return <div className={styles.state}>불러오는 중…</div>;
+  if (tab.items.length === 0 && !tab.hasNext) return null;
+  return (
+    <section className={styles.bmSection}>
+      {heading && <h3 className={styles.bmSectionTitle}>{heading}</h3>}
+      {tab.items.length > 0 && children}
+      <MoreResults tab={tab} />
+    </section>
+  );
+}
 
 /**
  * 좋아요 누른 세션 — 커뮤니티 피드와 같은 카드. 여기서 좋아요를 풀어도 카드는 남아 다시 누를 수 있고,

@@ -712,6 +712,42 @@
   grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
   gap: 14px;
 }
+/* 해시태그 탭 — 묶음 줄 (세션 그룹 줄과 같은 모양) · 미니 마인드맵 구역 */
+.bmSection {
+  margin-bottom: 28px;
+}
+.bmSectionTitle {
+  margin: 0 0 12px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink-700);
+}
+.bundleRows {
+  display: flex;
+  flex-direction: column;
+}
+.bundleRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.bundleRowTags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+}
+.bundleRowName {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-900);
+  margin-right: 4px;
+}
 .bundleGrid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));

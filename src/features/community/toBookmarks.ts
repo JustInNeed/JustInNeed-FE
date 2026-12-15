@@ -18,7 +18,10 @@ const toTarget = <S extends string>(
 
 /** savedAt 은 UTC 시각이라 그대로 시각으로 읽는다 (formatDate 처럼 글자를 자르면 UTC 날짜가 된다) */
 export function toSavedMindmap(item: BookmarkMindmapItem, now = Date.now()): SavedMindmap {
-  const hashtags = item.hashtags.map((t) => withHash(t.name));
+  // 해시태그를 골라 저장했으면 고른 태그만 — 노드가 속한 세션의 태그 전부를 쓰면 고른 태그가 묻힌다
+  const picked = item.targetType === "HASHTAG" ? item.hashtags.filter((t) => item.targetIds.includes(t.hashtagId)) : [];
+  const tags = picked.length > 0 ? picked : item.hashtags;
+  const hashtags = tags.map((t) => withHash(t.name));
   const urlOnly = item.title === null;
   return {
     bookmarkId: item.bookmarkId,
@@ -38,6 +41,7 @@ export function toSavedMindmap(item: BookmarkMindmapItem, now = Date.now()): Sav
     savedAgo: savedAgo(new Date(item.savedAt).getTime(), now),
     cardBookmark: item.cardBookmark,
     target: toTarget("MINI_MINDMAP", item),
+    graph: { hashtags: tags, nodes: item.nodes, edges: item.edges },
   };
 }
 

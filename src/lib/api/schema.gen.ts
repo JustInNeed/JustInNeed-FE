@@ -2874,6 +2874,7 @@ export interface operations {
             query?: {
                 page?: number;
                 size?: number;
+                target?: "NODE" | "HASHTAG";
             };
             header?: never;
             path?: never;
