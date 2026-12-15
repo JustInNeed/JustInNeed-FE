@@ -36,7 +36,8 @@ export interface FeedPost extends CommunityPost, CardReaction {
 }
 
 export interface FeedRecommendation {
-  basisTags: string[]; // '#' 포함
+  /** 추천 기준 해시태그 중 앞의 BASIS_TAG_LIMIT 개 ('#' 포함). BE 가 대표 순서(최근 저장은 빈도순)로 준다 */
+  basisTags: string[];
   posts: FeedPost[];
 }
 
@@ -80,8 +81,11 @@ export function toFeedPost(card: CommunityCard): FeedPost {
   };
 }
 
+/** 추천 섹션 제목 옆에 보여줄 기준 해시태그 수 — 한 줄에 들어가게 */
+export const BASIS_TAG_LIMIT = 5;
+
 export const toRecommendation = (res: CommunityRecommendationResponse): FeedRecommendation => ({
-  basisTags: res.basisHashtags.map(withHash),
+  basisTags: res.basisHashtags.slice(0, BASIS_TAG_LIMIT).map(withHash),
   posts: res.mindmaps.map(toFeedPost),
 });
 
