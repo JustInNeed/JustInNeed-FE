@@ -76,6 +76,7 @@ export const API_MY_PROFILE: MyProfileResponse = {
   sharedSessionCount: 5,
   likeCount: 87,
   followerCount: 12,
+  followingCount: 7,
   topHashtags: MY_TOP_HASHTAGS,
   hashtags: [...MY_TOP_HASHTAGS, apiHashtag(6, "기차", 6), apiHashtag(7, "비자", 4, false)],
   interests: ["유럽여행", "HCI", "미술관", "프론트엔드", "독서"].map((hashtag, i) => ({ interestId: i + 1, hashtag })),
@@ -117,6 +118,7 @@ export const MY_PROFILE_PAGE: ProfilePageData = {
   hashtags: API_MY_PROFILE.hashtags.map((t) => ({ id: t.hashtagId, tag: `#${t.hashtag}`, count: t.nodeCount, isPublic: t.isPublic })),
   sharedSessionCount: API_MY_PROFILE.sharedSessionCount,
   followerCount: API_MY_PROFILE.followerCount,
+  followingCount: API_MY_PROFILE.followingCount,
 };
 
 // ---------- 다른 사용자 프로필 (@wanderlust) ----------

@@ -687,10 +687,25 @@
 }
 
 /* ---- 북마크 ---- */
+/* 프로필의 마인드맵 · 세션 탭과 같은 밑줄 탭 */
 .bmTabs {
-  padding: 0 28px 14px;
+  margin: 0 28px 14px;
   display: flex;
-  gap: 8px;
+  gap: 6px;
+  border-bottom: 1px solid var(--line);
+}
+.bmTab {
+  padding: 10px 16px;
+  font-size: 13px;
+  color: var(--ink-500);
+  font-weight: 500;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+}
+.bmTabOn {
+  color: var(--green-700);
+  border-bottom-color: var(--green-500);
+  font-weight: 600;
 }
 .bmGrid {
   display: grid;

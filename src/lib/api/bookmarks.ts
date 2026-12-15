@@ -3,6 +3,7 @@ import type {
   BookmarkBundlePage,
   BookmarkMindmapPage,
   BookmarkOriginalResponse,
+  LikedMindmapPage,
   SaveBookmarkRequest,
 } from "./types";
 
@@ -11,6 +12,9 @@ export const BOOKMARK_PAGE_SIZE = 10;
 
 export const getBookmarkMindmaps = (page: number, size = BOOKMARK_PAGE_SIZE) =>
   api.get<BookmarkMindmapPage>(`/community/me/bookmarks/mindmaps?page=${page}&size=${size}`);
+
+export const getLikedMindmaps = (page: number, size = BOOKMARK_PAGE_SIZE) =>
+  api.get<LikedMindmapPage>(`/community/me/likes/mindmaps?page=${page}&size=${size}`);
 
 export const getBookmarkBundles = (page: number, size = BOOKMARK_PAGE_SIZE) =>
   api.get<BookmarkBundlePage>(`/community/me/bookmarks/hashtag-bundles?page=${page}&size=${size}`);

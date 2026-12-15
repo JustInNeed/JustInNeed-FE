@@ -119,6 +119,8 @@ export interface ProfilePageData {
   sharedSessionCount: number;
   /** 이 회원을 팔로우한 사람 수 (탈퇴한 사람 제외) */
   followerCount: number;
+  /** 내가 팔로우한 사람 수 — 내 프로필에만 있고 다른 사람 프로필엔 보이지 않는다 */
+  followingCount?: number;
   /** 내 프로필 — 내 해시태그 전체 (프로필 수정의 공개 설정) */
   hashtags?: ProfileHashtagSetting[];
   /** 다른 사용자 프로필에 내가 누른 좋아요 · 팔로우 */

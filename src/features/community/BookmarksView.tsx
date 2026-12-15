@@ -3,16 +3,19 @@
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { PageHeader, Button, HashChip, Icon, InlineState } from "@/components/ui";
+import { usePersonal } from "@/lib/app/PersonalContext";
 import { MindmapCard } from "@/components/mindmap/MindmapCard";
 import { MindmapDetailModal } from "@/components/mindmap/MindmapDetailModal";
 import { MindmapFullView } from "@/components/mindmap/MindmapFullView";
 import { getBookmarkOriginal, getCardSessions } from "@/lib/api";
 import { useApi } from "@/lib/hooks/useApi";
 import type { SavedBundle, SavedMindmap } from "@/lib/viewTypes";
-import { profilePath } from "./CommunityView";
+import { CardDetail, profilePath } from "./CommunityView";
+import { FeedCard } from "./FeedCard";
 import { MoreResults, tabLabel } from "./SearchView";
 import { toOriginalView } from "./toBookmarks";
-import { toDetailSession } from "./toCommunityData";
+import { toDetailSession, type FeedPost } from "./toCommunityData";
+import { useCardReactions } from "./useCardReactions";
 import type { BookmarkTab } from "./useBookmarkTab";
 import type { SearchTab } from "./useSearchTab";
 import styles from "./Community.module.css";
@@ -37,26 +40,40 @@ function UnbookmarkButton({ onClick, dark = false }: { onClick: () => void; dark
 export interface BookmarksViewProps {
   mindmaps: BookmarkTab<SavedMindmap>;
   bundles: BookmarkTab<SavedBundle>;
+  /** 내가 좋아요 누른 세션 카드 */
+  liked: SearchTab<FeedPost>;
 }
 
-export function BookmarksView({ mindmaps, bundles }: BookmarksViewProps) {
-  const [filter, setFilter] = useState<"mindmap" | "tags">("mindmap");
+type Filter = "mindmap" | "tags" | "liked";
+
+export function BookmarksView({ mindmaps, bundles, liked }: BookmarksViewProps) {
+  const [filter, setFilter] = useState<Filter>("mindmap");
   const [detail, setDetail] = useState<SavedMindmap | null>(null);
   const closeDetail = useCallback(() => setDetail(null), []);
+
+  const tabButton = (key: Filter, label: string, tab: SearchTab<unknown>) => (
+    <button
+      type="button"
+      aria-pressed={filter === key}
+      className={`${styles.bmTab} ${filter === key ? styles.bmTabOn : ""}`}
+      onClick={() => setFilter(key)}
+    >
+      {tabLabel(label, tab)}
+    </button>
+  );
 
   return (
     <div className={styles.page}>
       <PageHeader title="북마크" />
       <div className={styles.bmTabs}>
-        <Button variant="secondary" active={filter === "mindmap"} onClick={() => setFilter("mindmap")}>
-          {tabLabel("마인드맵", mindmaps)}
-        </Button>
-        <Button variant="secondary" active={filter === "tags"} onClick={() => setFilter("tags")}>
-          {tabLabel("해시태그 묶음", bundles)}
-        </Button>
+        {tabButton("mindmap", "마인드맵", mindmaps)}
+        {tabButton("tags", "해시태그 묶음", bundles)}
+        {tabButton("liked", "좋아요 누른 세션", liked)}
       </div>
       <div className={styles.searchBody}>
-        {filter === "mindmap" ? (
+        {filter === "liked" ? (
+          <LikedTab tab={liked} />
+        ) : filter === "mindmap" ? (
           <TabBody tab={mindmaps}>
             <div className={styles.bmGrid}>
               {mindmaps.items.map((m) => (
@@ -104,19 +121,64 @@ export function BookmarksView({ mindmaps, bundles }: BookmarksViewProps) {
   );
 }
 
+const BOOKMARK_EMPTY = {
+  title: "아직 북마크한 항목이 없어요",
+  description: "커뮤니티에서 마음에 드는 마인드맵이나 해시태그를 북마크해 보세요.",
+};
+const LIKED_EMPTY = { title: "아직 좋아요 누른 세션이 없어요", description: "커뮤니티에서 마음에 드는 세션에 좋아요를 눌러 보세요." };
+
+/**
+ * 좋아요 누른 세션 — 커뮤니티 피드와 같은 카드. 여기서 좋아요를 풀어도 카드는 남아 다시 누를 수 있고,
+ * 다음에 화면을 열면 빠진다. 공개에서 빠지거나 작성자가 탈퇴한 세션은 BE 가 빼고 준다
+ */
+function LikedTab({ tab }: { tab: SearchTab<FeedPost> }) {
+  const router = useRouter();
+  const { member } = usePersonal();
+  const { withReaction, toggleLike, toggleBookmark } = useCardReactions();
+  const [detail, setDetail] = useState<FeedPost | null>(null);
+  const closeDetail = useCallback(() => setDetail(null), []);
+
+  return (
+    <TabBody tab={tab} emptyText={LIKED_EMPTY} failed="좋아요 누른 세션을 불러오지 못했어요.">
+      <div className={styles.feedList}>
+        {tab.items.map((base) => {
+          const post = withReaction(base);
+          return (
+            <FeedCard
+              key={post.id}
+              post={post}
+              canLike={post.ownerId !== member.id}
+              onToggleLike={() => toggleLike(post)}
+              onToggleBookmark={() => toggleBookmark(post)}
+              onOpen={() => setDetail(base)}
+            />
+          );
+        })}
+      </div>
+      {detail && <CardDetail post={withReaction(detail)} onClose={closeDetail} onOpenProfile={(id) => router.push(profilePath(id))} />}
+    </TabBody>
+  );
+}
+
 /** 탭 하나의 로딩 · 실패 · 빈 상태 · 더 보기. 앞에서 다 해제했어도 더 있으면 빈 안내 대신 더 보기가 남는다 */
-function TabBody({ tab, children }: { tab: SearchTab<unknown>; children: ReactNode }) {
-  if (tab.status === "error") return <InlineState kind="error" title={tab.error ?? "북마크를 불러오지 못했어요."} onRetry={tab.retry} />;
+function TabBody({
+  tab,
+  children,
+  emptyText = BOOKMARK_EMPTY,
+  failed = "북마크를 불러오지 못했어요.",
+}: {
+  tab: SearchTab<unknown>;
+  children: ReactNode;
+  emptyText?: { title: string; description: string };
+  failed?: string;
+}) {
+  if (tab.status === "error") return <InlineState kind="error" title={tab.error ?? failed} onRetry={tab.retry} />;
   if (tab.status !== "ready") return <div className={styles.state}>불러오는 중…</div>;
   const empty = tab.items.length === 0;
   return (
     <>
       {empty && !tab.hasNext ? (
-        <InlineState
-          kind="empty"
-          title="아직 북마크한 항목이 없어요"
-          description="커뮤니티에서 마음에 드는 마인드맵이나 해시태그를 북마크해 보세요."
-        />
+        <InlineState kind="empty" title={emptyText.title} description={emptyText.description} />
       ) : (
         !empty && children
       )}
