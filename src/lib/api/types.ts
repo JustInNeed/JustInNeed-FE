@@ -256,6 +256,9 @@ export type BookmarkMindmapItem = Schemas["Mindmap"];
 
 export type BookmarkMindmapPage = Schemas["BookmarkQueryServiceMindmaps"];
 
+/** 내가 좋아요 누른 세션 카드 — 지금 공개 카드만, 최근에 누른 순 */
+export type LikedMindmapPage = Schemas["LikedMindmaps"];
+
 export type BookmarkBundleItem = Schemas["Bundle"];
 
 export type BookmarkBundlePage = Schemas["Bundles"];

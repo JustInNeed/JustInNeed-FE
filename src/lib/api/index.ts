@@ -51,6 +51,7 @@ export {
   BOOKMARK_PAGE_SIZE,
   getBookmarkMindmaps,
   getBookmarkBundles,
+  getLikedMindmaps,
   deleteBookmark,
   getBookmarkOriginal,
   saveBookmark,

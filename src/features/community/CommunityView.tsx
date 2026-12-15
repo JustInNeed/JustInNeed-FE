@@ -258,8 +258,8 @@ export function CommunityView({ sections }: CommunityViewProps) {
   );
 }
 
-/** 카드 상세 팝업 — 열 때 관련 세션을 불러온다 */
-function CardDetail({ post, onClose, onOpenProfile }: { post: FeedPost; onClose: () => void; onOpenProfile: (userId: number) => void }) {
+/** 카드 상세 팝업 — 열 때 관련 세션을 불러온다 (북마크 화면의 좋아요 누른 세션도 같이 쓴다) */
+export function CardDetail({ post, onClose, onOpenProfile }: { post: FeedPost; onClose: () => void; onOpenProfile: (userId: number) => void }) {
   const router = useRouter();
   const sessions = useApi(() => getCardSessions(post.mindmapId).then((r) => r.sessions.map(toDetailSession)), [post.mindmapId]);
 

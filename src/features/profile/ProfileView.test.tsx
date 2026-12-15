@@ -95,6 +95,7 @@ describe("내 프로필", () => {
     expect(stat("공유 세션")).toBe("5"); // 응답의 공개 세션 수 — 핀고정 수가 아니다
     expect(stat("좋아요")).toBe("87");
     expect(stat("팔로워")).toBe("12"); // 나를 팔로우한 사람 수
+    expect(stat("팔로잉")).toBe("7"); // 내가 팔로우한 사람 수 — 내 프로필에만
     expect(screen.queryByText("나도 탐색중")).not.toBeInTheDocument();
   });
 
@@ -376,6 +377,7 @@ describe("다른 사용자 프로필", () => {
     expect(stat("공유 세션")).toBe("4");
     expect(stat("좋아요")).toBe("284");
     expect(stat("팔로워")).toBe("30");
+    expect(screen.queryByText("팔로잉", { selector: ".statL" })).not.toBeInTheDocument(); // 다른 사람의 팔로잉 수는 보이지 않는다
     expect(screen.queryByText("나도 탐색중")).not.toBeInTheDocument();
   });
 

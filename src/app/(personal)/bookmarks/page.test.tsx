@@ -13,7 +13,7 @@ import {
   SAME_NAME_BUNDLE,
   UNNAMED_BUNDLE,
 } from "@/test/fixtures/bookmarksApi";
-import { CARD_SESSIONS } from "@/test/fixtures/communityApi";
+import { CARD_SESSIONS, CONTENT_CARD, REACTED_CARD } from "@/test/fixtures/communityApi";
 import { API, CONNECTION_ERROR, fail, failWithoutBody, ok, server, SERVER_ERROR } from "@/test/msw/server";
 import { renderPersonal } from "@/test/render";
 import { mockRouter } from "@/test/router";
@@ -31,14 +31,20 @@ type Handler = (url: URL) => Response | Promise<Response>;
 function mockLists({
   mindmaps = () => ok(BOOKMARK_MINDMAPS_PAGE),
   bundles = () => ok(BOOKMARK_BUNDLES_PAGE),
-}: { mindmaps?: Handler; bundles?: Handler } = {}) {
+  liked = () => ok({ mindmaps: [], hasNext: false }),
+}: { mindmaps?: Handler; bundles?: Handler; liked?: Handler } = {}) {
   const urls: URL[] = [];
   const handle = (fn: Handler) => ({ request }: { request: Request }) => {
     const url = new URL(request.url);
     urls.push(url);
     return fn(url);
   };
-  server.use(http.get(`${BASE}/mindmaps`, handle(mindmaps)), http.get(`${BASE}/hashtag-bundles`, handle(bundles)));
+  server.use(
+    http.get(`${BASE}/mindmaps`, handle(mindmaps)),
+    http.get(`${BASE}/hashtag-bundles`, handle(bundles)),
+    // 좋아요 목록은 북마크가 아니라 따로 센다 — urls 에 넣지 않는다
+    http.get(`${API}/community/me/likes/mindmaps`, ({ request }) => liked(new URL(request.url))),
+  );
   return urls;
 }
 
@@ -553,5 +559,31 @@ describe("/bookmarks 페이지 — 요구사항 기준", () => {
     await user.click(await undoButton());
     expect(await screen.findByRole("alert")).toHaveTextContent(CONNECTION_ERROR);
     expect(mapTitles()).toEqual(["파리 미식 지도", "# 화장실 # 놀이"]);
+  });
+});
+
+describe("BookmarksPage — 좋아요 누른 세션", () => {
+  it("좋아요 누른 세션 탭에서 GET /community/me/likes/mindmaps 로 받은 카드를 보여준다", async () => {
+    const pages: number[] = [];
+    mockLists({
+      liked: (url) => {
+        pages.push(pageOf(url));
+        return ok({ mindmaps: [REACTED_CARD, CONTENT_CARD], hasNext: false });
+      },
+    });
+    const { user } = renderPersonal(<BookmarksPage />);
+
+    await waitFor(() => expect(tab(/^좋아요 누른 세션/)).toHaveTextContent("좋아요 누른 세션 (2)"));
+    await user.click(tab(/^좋아요 누른 세션/));
+    expect(document.querySelectorAll(".feedList > *")).toHaveLength(2);
+    expect(pages).toEqual([0]);
+  });
+
+  it("좋아요 목록을 못 받으면 그 탭에 다시 시도를 보여준다", async () => {
+    mockLists({ liked: () => fail(500, SERVER_ERROR) });
+    const { user } = renderPersonal(<BookmarksPage />);
+
+    await user.click(tab(/^좋아요 누른 세션/));
+    expect(await screen.findByRole("button", { name: "다시 시도" })).toBeInTheDocument();
   });
 });
