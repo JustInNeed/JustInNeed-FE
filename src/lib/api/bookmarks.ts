@@ -10,8 +10,9 @@ import type {
 /** /bookmarks 화면 — 탭마다 한 번에 불러오는 수 */
 export const BOOKMARK_PAGE_SIZE = 10;
 
-export const getBookmarkMindmaps = (page: number, size = BOOKMARK_PAGE_SIZE) =>
-  api.get<BookmarkMindmapPage>(`/community/me/bookmarks/mindmaps?page=${page}&size=${size}`);
+/** target — HASHTAG: 해시태그를 골라 저장한 미니 마인드맵, NODE: 카드 · 노드로 저장한 것. 빼면 전부 */
+export const getBookmarkMindmaps = (page: number, size = BOOKMARK_PAGE_SIZE, target?: "HASHTAG" | "NODE") =>
+  api.get<BookmarkMindmapPage>(`/community/me/bookmarks/mindmaps?page=${page}&size=${size}${target ? `&target=${target}` : ""}`);
 
 export const getLikedMindmaps = (page: number, size = BOOKMARK_PAGE_SIZE) =>
   api.get<LikedMindmapPage>(`/community/me/likes/mindmaps?page=${page}&size=${size}`);

@@ -14,7 +14,7 @@ import type {
 } from "@/lib/api";
 import { LINK_ONLY_SESSION_TITLE, formatDate, hostFromUrl, withHash, withoutHash } from "@/lib/format";
 import type { MindmapEdge, MindmapNode } from "@/lib/types";
-import type { FullMindmap, ProfileDraft, ProfileMindmap, ProfilePageData } from "@/lib/viewTypes";
+import type { FullMindmap, MindmapGraphParts, ProfileDraft, ProfileMindmap, ProfilePageData } from "@/lib/viewTypes";
 
 const DEFAULT_AVATAR = "🌱";
 const FALLBACK_NAME = "이름 없는 사용자";
@@ -159,7 +159,7 @@ const onCircle = (radius: number, index: number, total: number) => {
  * 해시태그는 안쪽 원, 노드는 바깥 원에 놓는다. 노드는 처음 이어진 해시태그 순으로 놓아 그 태그 가까이에 모인다.
  * 연결이 없는 노드 · 해시태그(세션에 태그가 없거나 관심 해시태그뿐일 때)도 같은 원에 함께 놓는다.
  */
-export function toFullMindmap(res: CommunityProfileMindmap): FullMindmap {
+export function toFullMindmap(res: MindmapGraphParts): FullMindmap {
   const tagIds = res.hashtags.map((t) => `tag:${t.hashtagId}`);
   const nodeIds = res.nodes.map((n) => `node:${n.nodeId}`);
   const known = new Set([...tagIds, ...nodeIds]);

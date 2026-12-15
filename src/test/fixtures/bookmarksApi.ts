@@ -89,6 +89,39 @@ export const MIXED_BOOKMARK = bookmarkMindmap({
   savedAt: "2026-11-01T01:30:00Z",
 });
 
+/**
+ * 해시태그(골목 · 테스트)를 골라 미니 마인드맵으로 저장 — 노드가 여러 세션에 흩어져 hashtags 에는 그 세션들의 태그가 다 온다.
+ * 광안리는 고르지 않은 태그라 마인드맵 · 제목에서 빠져야 한다
+ */
+export const TAG_PICKED_BOOKMARK = bookmarkMindmap({
+  bookmarkId: 24,
+  sessionId: null,
+  cardBookmark: false,
+  targetType: "HASHTAG",
+  targetIds: [11, 12],
+  owner: { userId: 103, nickname: "엘지팬" },
+  sourceMindmapId: 103,
+  title: null,
+  snippet: null,
+  hashtags: [
+    { hashtagId: 10, name: "광안리" },
+    { hashtagId: 11, name: "골목" },
+    { hashtagId: 12, name: "테스트" },
+  ],
+  nodes: [
+    { nodeId: 201, label: "부산 골목 투어", sourceUrl: "https://busan.example.com/", content: null, visibilityScope: "URL_ONLY" },
+    { nodeId: 202, label: "통합테스트", sourceUrl: "https://spring.example.com/", content: null, visibilityScope: "URL_ONLY" },
+  ],
+  edges: [
+    { from: "tag:10", to: "node:201" },
+    { from: "tag:11", to: "node:201" },
+    { from: "tag:12", to: "node:202" },
+  ],
+  nodeCount: 2,
+  likeCount: 0,
+  savedAt: "2026-11-01T02:30:00Z",
+});
+
 export const NAMED_BUNDLE = bookmarkBundle({ bookmarkId: 31 });
 export const SAME_NAME_BUNDLE = bookmarkBundle({ bookmarkId: 32, targetIds: [7], hashtags: ["프라도"] });
 export const UNNAMED_BUNDLE = bookmarkBundle({ bookmarkId: 33, name: null, targetIds: [8, 9], hashtags: ["호스텔", "무료투어"] });

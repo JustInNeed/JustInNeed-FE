@@ -12,6 +12,7 @@ import {
   NAMED_BUNDLE,
   PICKED_BOOKMARK,
   SAME_NAME_BUNDLE,
+  TAG_PICKED_BOOKMARK,
   UNNAMED_BUNDLE,
 } from "@/test/fixtures/bookmarksApi";
 import { CARD_SESSIONS, CONTENT_CARD, REACTED_CARD } from "@/test/fixtures/communityApi";
@@ -47,13 +48,19 @@ const MINDMAPS = saved(CARD_BOOKMARK, PICKED_BOOKMARK, MIXED_BOOKMARK);
 const BUNDLES: SavedBundle[] = [NAMED_BUNDLE, SAME_NAME_BUNDLE, UNNAMED_BUNDLE].map(toSavedBundle);
 
 function renderBookmarks(props: Partial<BookmarksViewProps> = {}) {
-  return renderPersonal(<BookmarksView mindmaps={tabOf(MINDMAPS)} bundles={tabOf(BUNDLES)} liked={tabOf(LIKED)} {...props} />);
+  return renderPersonal(<BookmarksView mindmaps={tabOf(MINDMAPS)} bundles={tabOf(BUNDLES)} tagMindmaps={tabOf<SavedMindmap>([])} liked={tabOf(LIKED)} {...props} />);
 }
 
 const tab = (name: RegExp) => screen.getByRole("button", { name });
 const mapCard = (title: string) => screen.getByText(title).closest<HTMLElement>(".card")!;
 const mapTitles = () => Array.from(document.querySelectorAll(".bmGrid .title"), (el) => el.textContent);
-const bundleTitles = () => Array.from(document.querySelectorAll(".bundleTitle"), (el) => el.textContent);
+const bundleTitles = () =>
+  Array.from(
+    document.querySelectorAll(".bundleRow"),
+    (row) =>
+      row.querySelector(".bundleRowName")?.textContent ??
+      Array.from(row.querySelectorAll(".bundleRowTags > :not(.bundleRowName)"), (c) => c.textContent).join(" "),
+  );
 
 const mockSessions = (response: () => Response | Promise<Response> = () => ok(CARD_SESSIONS)) => {
   const sessionIds: string[] = [];
@@ -118,21 +125,56 @@ describe("BookmarksView — 탭 · 목록", () => {
     expect(card.queryByText("# 화장실")).toBeNull();
   });
 
-  it("[COM-2-1@2 S1·S2] 이름이 있는 묶음은 이름과 태그를, 이름이 없으면 태그를 제목 자리에 보여준다", async () => {
+  it("[COM-2-1@2 S1·S2] 묶음은 한 줄에 이름(있으면)과 태그 칩을 나열하고 세션 수는 쓰지 않는다", async () => {
     const { user } = renderBookmarks();
     await user.click(tab(/^해시태그 묶음/));
     expect(bundleTitles()).toEqual(["미술관 모음", "미술관 모음", "# 호스텔 # 무료투어"]);
-    const first = document.querySelector<HTMLElement>(".bundleCard")!;
+    const first = document.querySelector<HTMLElement>(".bundleRow")!;
     ["# 루브르", "# 오르세"].forEach((t) => expect(within(first).getByText(t)).toBeInTheDocument());
-    expect(screen.queryByText("# 호스텔")).toBeNull();
+    expect(screen.queryByText(/개 세션/)).toBeNull();
+  });
+
+  it("해시태그 탭: 위에는 묶음 줄, 아래 '미니 마인드맵' 구역에는 해시태그로 고른 저장 카드를 고른 태그 제목으로 보여주고 탭 수는 둘을 더한다", async () => {
+    const { user } = renderBookmarks({ tagMindmaps: tabOf(saved(TAG_PICKED_BOOKMARK)) });
+    expect(tab(/^해시태그 묶음/)).toHaveTextContent("해시태그 묶음 (4)");
+    await user.click(tab(/^해시태그 묶음/));
+
+    expect(bundleTitles()).toHaveLength(3);
+    expect(screen.getByRole("heading", { name: "미니 마인드맵" })).toBeInTheDocument();
+    const card = within(document.querySelector<HTMLElement>(".bmGrid .card")!);
+    expect(card.getByText("# 골목 # 테스트")).toBeInTheDocument(); // 고르지 않은 광안리는 없다
+    expect(card.getByText(/by 엘지팬/)).toBeInTheDocument();
+  });
+
+  it("미니 마인드맵 카드의 휴지통은 저장을 해제하고 마인드맵을 열지 않는다", async () => {
+    const tagMindmaps = tabOf(saved(TAG_PICKED_BOOKMARK));
+    const { user } = renderBookmarks({ tagMindmaps });
+    await user.click(tab(/^해시태그 묶음/));
+    await user.click(within(document.querySelector<HTMLElement>(".bmGrid .card")!).getByRole("button", { name: "저장 해제" }));
+
+    expect(tagMindmaps.remove).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ bookmarkId: TAG_PICKED_BOOKMARK.bookmarkId }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("미니 마인드맵 카드를 누르면 상세 팝업 없이 고른 태그와 거기 이어진 노드만으로 만든 마인드맵을 바로 띄운다", async () => {
+    const { user } = renderBookmarks({ tagMindmaps: tabOf(saved(TAG_PICKED_BOOKMARK)) });
+    await user.click(tab(/^해시태그 묶음/));
+    await user.click(screen.getByText("# 골목 # 테스트"));
+
+    const full = await screen.findByRole("dialog");
+    expect(within(full).getByText(/엘지팬님 마인드맵에서 고른 # 골목 # 테스트/)).toBeInTheDocument();
+    const labels = Array.from(full.querySelectorAll("svg text"), (t) => t.textContent);
+    expect(labels).toEqual(expect.arrayContaining(["골목", "테스트", "부산 골목 투어", "통합테스트"]));
+    expect(labels).not.toContain("광안리");
+    expect(screen.queryByRole("button", { name: /원래 마인드맵에서 보기/ })).toBeNull();
   });
 
   it("이름이 같은 묶음이어도 누른 묶음만 해제한다", async () => {
     const bundles = tabOf(BUNDLES);
     const { user } = renderBookmarks({ bundles });
     await user.click(tab(/^해시태그 묶음/));
-    const second = document.querySelectorAll<HTMLElement>(".bundleCard")[1];
-    await user.click(within(second).getByRole("button", { name: "북마크 해제" }));
+    const second = document.querySelectorAll<HTMLElement>(".bundleRow")[1];
+    await user.click(within(second).getByRole("button", { name: "저장 해제" }));
     expect(bundles.remove).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ bookmarkId: SAME_NAME_BUNDLE.bookmarkId }));
   });
 
